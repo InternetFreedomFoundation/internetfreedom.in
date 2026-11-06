@@ -628,11 +628,11 @@ const Tabs = ({ setCurrentMembership }) => {
                   setOpenTab(1);
                   setCurrentMembership({
                     type: "One Time Donation",
-                    title: donationData.onetime[0].name,
-                    amount: donationData.onetime[0].amount,
-                    frequency: donationData.onetime[0].frequency,
-                    description: donationData.onetime[0].description,
-                    perks: donationData.onetime[0].perks,
+                    title: donationData.onetime[1].name,
+                    amount: donationData.onetime[1].amount,
+                    frequency: donationData.onetime[1].frequency,
+                    description: donationData.onetime[1].description,
+                    perks: donationData.onetime[1].perks,
                   });
                 }}
                 data-toggle="tab"
@@ -739,7 +739,7 @@ function classNames(...classes) {
 }
 
 function OneTimeOptions({ setCurrentMembership }) {
-  const [selectedAmount, setSelectedAmount] = useState(donationData.onetime[0]);
+  const [selectedAmount, setSelectedAmount] = useState(donationData.onetime[1]);
 
   React.useEffect(() => {
     setCurrentMembership({
