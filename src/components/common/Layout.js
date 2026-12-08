@@ -8,8 +8,7 @@ import { Footer } from ".";
 import { CTA } from ".";
 import AnnouncementBar from "./AnnouncementBar";
 import config from "../../utils/siteConfig";
-import { useState } from "react";
-import { navigate } from "gatsby";
+import { useEffect, useRef, useState } from "react";
 
 // Styles
 //import "../../styles/app.css";
@@ -24,6 +23,20 @@ import { navigate } from "gatsby";
  */
 const DefaultLayout = ({ data, children, bodyClass, isHome }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const menuButton = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => e.key === "Escape" && setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      menuButton.current?.focus();
+    };
+  }, [isOpen]);
+
   const site = data.allGhostSettings.edges[0].node;
   const localData = data.site.siteMetadata;
   const twitterUrl = site.twitter
@@ -41,16 +54,24 @@ const DefaultLayout = ({ data, children, bodyClass, isHome }) => {
         <body className={bodyClass} />
       </Helmet>
 
+      <a href="#site-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
+        Skip to content
+      </a>
+
       <AnnouncementBar />
 
       {isOpen && (
         <div className="w-full h-full lg:hidden bg-bg-light-grey fixed top-0 z-50">
-          <img
-            src="/images/icons/close.png"
+          <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="h-10 mt-4 ml-4 cursor-pointer"
-          />
-          <nav id="site-nav" className="flex flex-col mt-8 items-center">
+            aria-label="Close menu"
+            autoFocus
+            className="block h-10 mt-4 ml-4 cursor-pointer"
+          >
+            <img src="/images/icons/close.png" alt="" className="h-10" />
+          </button>
+          <nav id="mobile-nav" aria-label="Mobile" className="flex flex-col mt-8 items-center">
             {/* The navigation items as setup in Ghost */}
 
             {localData.navigation.map((navItem, i) => (
@@ -86,11 +107,17 @@ const DefaultLayout = ({ data, children, bodyClass, isHome }) => {
                 </Link>
 
                 <div className="lg:hidden">
-                  <img
+                  <button
+                    type="button"
+                    ref={menuButton}
                     onClick={() => setIsOpen(true)}
-                    src="/images/icons/menu.png"
-                    className="h-10 cursor-pointer"
-                  />
+                    aria-label="Open menu"
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? "mobile-nav" : undefined}
+                    className="cursor-pointer"
+                  >
+                    <img src="/images/icons/menu.png" alt="" className="h-10" />
+                  </button>
                 </div>
                 <div
                   id="site-mast-right"
@@ -114,9 +141,9 @@ const DefaultLayout = ({ data, children, bodyClass, isHome }) => {
               </div>
               {isHome ? (
                 <div id="site-banner" className="my-0 mx-auto responsive-container ">
-                  <img src="/images/logo.svg" className=" w-72 mt-24" />
+                  <img src="/images/logo.svg" alt={site.title} className=" w-72 mt-24" />
                   <h1
-                    id=" site-banner-title"
+                    id="site-banner-title"
                     className="mt-12 text-white text-superheading not-italic max-w-2xl"
                   >
                     {localData.description}
@@ -128,17 +155,17 @@ const DefaultLayout = ({ data, children, bodyClass, isHome }) => {
                     {localData.subDescription}
                   </p>
                   <p
-                    id="site-banner-desc"
+                    id="site-banner-cta"
                     className="mt-4 text-gray-400 text-big-body not-italic max-w-2xl"
                   >
                     {localData.cta}
                   </p>
                   <div id="action" className="mb-20 mt-8 flex">
-                    <button
-                      onClick={() => { navigate("/donate/") }}
-                      className="btn w-full text-xl font-semibold md:w-36  h-14">
+                    <Link
+                      to="/donate/"
+                      className="btn inline-flex w-full items-center justify-center text-xl font-semibold md:w-36 h-14">
                       Donate
-                    </button>
+                    </Link>
                   </div>
                 </div>
               ) : null}

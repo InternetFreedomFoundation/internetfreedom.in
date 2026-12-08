@@ -1,5 +1,5 @@
 import React from "react"
-import { navigate } from "gatsby";
+import { Link } from "gatsby";
 
 const CtaData = {
   title: `Donate to IFF`,
@@ -14,13 +14,12 @@ const CTA = () => {
         <div className="mx-auto max-w-screen-sm text-center">
           <h2 className="mb-4 text-2xl tracking-tight font-bold underline underline-offset-8 leading-tight text-gray-600">{CtaData.title}</h2>
           <p className="mb-6 text-gray-500 md:text-xl">{CtaData.description}</p>
-          <button
-            onClick={() => { navigate("/donate/") }}
-            aria-label="Donate"
-            className="bg-iff-orange hover:bg-iff-orange-700 text-white font-normal text-xl leading-6 not-italic py-2 px-4 rounded w-36 h-14"
+          <Link
+            to="/donate/"
+            className="inline-flex items-center justify-center bg-iff-orange hover:bg-iff-orange-700 text-white font-normal text-xl leading-6 not-italic py-2 px-4 rounded w-36 h-14"
           >
             Donate Now
-          </button>
+          </Link>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Layout } from "../components/common";
 import people from "../../content/people.json";
-import { Link, navigate } from "gatsby";
+import { Link } from "gatsby";
 import { SEO } from "../components/seo";
 
 const Index = () => {
@@ -47,11 +47,11 @@ function TopSection() {
           <Link to="/transparency-and-finances/" className="text-iff-orange">Transparency and Disclosures</Link>
         </p>
         <div className="mt-6">
-          <button
-            onClick={() => { navigate("/donate/") }}
-            className="btn w-full text-xl font-light md:w-36  h-14">
+          <Link
+            to="/donate/"
+            className="btn inline-flex w-full items-center justify-center text-xl font-light md:w-36 h-14">
             Donate
-          </button>
+          </Link>
         </div>
       </div>
     </div>
@@ -122,6 +122,7 @@ function Avatar({ name, title, description = null }) {
     <div className="flex text-base">
       <img
         src={"/images/icons/avatar.svg"}
+        alt=""
         loading="lazy"
         className="object-cover w-10 h-10 mr-3 mt-1 rounded-full z-10 border-none outline-none"
       />
@@ -142,7 +143,7 @@ function Staffs() {
       <div className="grid md:grid-cols-3 gap-5 gap-y-10">
         {
           people.Staff.map((data) => {
-            return <Avatar name={data.name} title={data.title} />
+            return <Avatar key={data.name} name={data.name} title={data.title} />
           }
           )
         }
@@ -198,7 +199,7 @@ function Leadership() {
       <div className="grid md:grid-cols-2 gap-y-10 gap-x-20">
         {
           people.leadership.map((data) => {
-            return <Avatar name={data.name} title={data.title} description={data.desc} />
+            return <Avatar key={data.name} name={data.name} title={data.title} description={data.desc} />
           }
           )
         }

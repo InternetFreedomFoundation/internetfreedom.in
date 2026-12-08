@@ -24,10 +24,9 @@ export default function NewsletterWidget() {
         body: JSON.stringify(formData),
       });
 
-      if (response.ok) {
-        setIsSuccess(true);
-        setIsOpen(true);
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setIsSuccess(true);
+      setIsOpen(true);
     } catch (error) {
       setIsSuccess(false);
       setIsOpen(true);
@@ -56,7 +55,7 @@ export default function NewsletterWidget() {
                 type="email"
                 autoComplete="email"
                 required
-                className="min-w-0 flex-auto rounded border-0 bg-white/5 px-3.5 py-2 text-white sm:text-sm sm:leading-6 focus:outline-none"
+                className="min-w-0 flex-auto rounded border-0 bg-white/5 px-3.5 py-2 text-white sm:text-sm sm:leading-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange"
                 placeholder="Enter your email"
               />
               <button type="submit" className="btn font-semibold">
@@ -78,7 +77,7 @@ export default function NewsletterWidget() {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-black bg-opacity-40" />
+            <div className="fixed inset-0 bg-black/40" />
           </Transition.Child>
 
           <div className="fixed inset-0 overflow-y-auto">

@@ -9,12 +9,11 @@ const PostCardBlog = ({ post, number }) => {
 
   return (
     <>
-      <Link
-        to={url}
+      <article
         id="post-card"
-        className="mb-4 w-full flex hover:text-iff-orange flex-col md:flex-row items-center pb-5"
+        className="mb-4 w-full flex flex-col md:flex-row items-center pb-5"
       >
-        <div className=" md:w-1/3 md:mr-10">
+        <Link to={url} aria-hidden="true" tabIndex={-1} className="block w-full md:w-1/3 md:mr-10">
           <img
             src={
               post.feature_image ||
@@ -27,7 +26,7 @@ const PostCardBlog = ({ post, number }) => {
             loading="lazy"
             alt=""
           />
-        </div>
+        </Link>
         <div className=" md:w-2/3">
           <header className="post-card-header mt-4">
             {post.primary_tag && (
@@ -41,8 +40,10 @@ const PostCardBlog = ({ post, number }) => {
               </div>
             )}
             {post.featured && <span>Featured</span>}
-            <h2 className="text-lg mt-2 md:text-xl mb-1 text-heading-black font-bold hover:text-iff-orange">
-              {post.title}
+            <h2 className="text-lg mt-2 md:text-xl mb-1 font-bold">
+              <Link to={url} className="text-heading-black hover:text-iff-orange">
+                {post.title}
+              </Link>
             </h2>
           </header>
           <section className=" text-body-grey line-clamp-6 my-2 md:line-clamp-2">
@@ -58,10 +59,10 @@ const PostCardBlog = ({ post, number }) => {
           </div>
           <hr />
           <div className="mt-1 pb-2 flex flex-wrap">
-            {post.authors.map((author, index) => (
+            {post.authors.map((author) => (
               <Link
                 to={`/author/${author.slug}`}
-                key={index}
+                key={author.slug}
                 className=" text-sm text-gray-900 hover:text-iff-orange hover:underline flex items-center space-x-2 mb-2 mr-2"
               >
                 <img
@@ -69,19 +70,17 @@ const PostCardBlog = ({ post, number }) => {
                   src={author.profile_image || "/images/icons/avatar.svg"}
                   loading="lazy"
                   alt={author.name}
-                  width={40}
-                  height={40}
+                  width={24}
+                  height={24}
                 ></img>
                 <span className="inline-block">{author.name}</span>
-                {index !== post.authors.length - 1 &&
-                  (index === post.authors.length - 2 ? " " : " ")}
               </Link>
             ))}
           </div>
 
 
         </div>
-      </Link>
+      </article>
     </>
   );
 };

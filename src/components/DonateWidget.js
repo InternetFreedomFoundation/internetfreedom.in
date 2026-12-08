@@ -236,7 +236,7 @@ const DonateWidget = () => {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-black bg-opacity-40" />
+            <div className="fixed inset-0 bg-black/40" />
           </Transition.Child>
 
           <div className="fixed inset-0 overflow-y-auto">
@@ -365,7 +365,11 @@ const PersonalInfo = ({
       nextErrors.pincode = "Please enter a 6-digit pincode.";
     }
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    const firstError = Object.keys(nextErrors)[0];
+    if (firstError) {
+      document.getElementById(firstError)?.focus();
+      return;
+    }
     setCurrentStep(3);
   };
 
@@ -388,9 +392,9 @@ const PersonalInfo = ({
                 required
                 name="name"
                 id="name"
-                autoComplete="given-name"
+                autoComplete="name"
                 placeholder="Enter Your Full Name"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
               />
               {errors.name && <FieldError message={errors.name} />}
             </div>
@@ -412,7 +416,7 @@ const PersonalInfo = ({
                 name="pan"
                 id="pan"
                 placeholder="ABCDE1234F"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
               />
               {errors.pan && <FieldError message={errors.pan} />}
             </div>
@@ -434,7 +438,7 @@ const PersonalInfo = ({
                 id="email"
                 autoComplete="email"
                 placeholder="test@example.com"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
               />
               {errors.email && <FieldError message={errors.email} />}
             </div>
@@ -458,7 +462,7 @@ const PersonalInfo = ({
                 id="phone"
                 autoComplete="tel"
                 placeholder="9876543210"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
               />
               {errors.phone && <FieldError message={errors.phone} />}
             </div>
@@ -479,7 +483,7 @@ const PersonalInfo = ({
                 name="address"
                 id="address"
                 autoComplete="street-address"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
               />
               {errors.address && <FieldError message={errors.address} />}
             </div>
@@ -501,7 +505,8 @@ const PersonalInfo = ({
                 required
                 name="pincode"
                 id="pincode"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+                autoComplete="postal-code"
+                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
               />
               {errors.pincode && <FieldError message={errors.pincode} />}
             </div>
@@ -560,9 +565,8 @@ const Confirmation = ({
           </p>
           <ul>
             {currentMembership.perks.map((perk) => (
-              <li key={perk} className="my-4 text-left text-gray-400">
-                <li className="flex items-center space-x-3">
-                  <svg
+              <li key={perk} className="my-4 text-left text-gray-400 flex items-center space-x-3">
+                <svg
                     className="flex-shrink-0 w-5 h-5 text-green-500 dark:text-green-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
@@ -575,7 +579,6 @@ const Confirmation = ({
                     ></path>
                   </svg>
                   <span>{perk}</span>
-                </li>
               </li>
             ))}
           </ul>
@@ -616,15 +619,16 @@ const Tabs = ({ setCurrentMembership }) => {
             role="tablist"
           >
             <li className="-mb-px mr-2 last:mr-0 flex-auto text-right">
-              <a
+              <button
+                type="button"
+                role="tab"
+                aria-selected={openTab === 1}
                 className={
-                  "" +
-                  (openTab === 1
+                  openTab === 1
                     ? "underline decoration-4 text-iff-orange underline-offset-8"
-                    : "text-body-grey")
+                    : "text-body-grey"
                 }
-                onClick={(e) => {
-                  e.preventDefault();
+                onClick={() => {
                   setOpenTab(1);
                   setCurrentMembership({
                     type: "One Time Donation",
@@ -635,23 +639,21 @@ const Tabs = ({ setCurrentMembership }) => {
                     perks: donationData.onetime[1].perks,
                   });
                 }}
-                data-toggle="tab"
-                href="#link1"
-                role="tablist"
               >
                 One time
-              </a>
+              </button>
             </li>
             <li className="-mb-px mr-2 last:mr-0 flex-auto text-center">
-              <a
+              <button
+                type="button"
+                role="tab"
+                aria-selected={openTab === 2}
                 className={
-                  "" +
-                  (openTab === 2
+                  openTab === 2
                     ? "underline decoration-4 text-iff-orange underline-offset-8"
-                    : "text-body-grey")
+                    : "text-body-grey"
                 }
-                onClick={(e) => {
-                  e.preventDefault();
+                onClick={() => {
                   setOpenTab(2);
                   setCurrentMembership({
                     type: "Monthly Membership",
@@ -662,23 +664,21 @@ const Tabs = ({ setCurrentMembership }) => {
                     plan_id: donationData.monthly[0].plan_id,
                   });
                 }}
-                data-toggle="tab"
-                href="#link3"
-                role="tablist"
               >
                 Monthly
-              </a>
+              </button>
             </li>
             <li className="-mb-px mr-2 last:mr-0 flex-auto text-left">
-              <a
+              <button
+                type="button"
+                role="tab"
+                aria-selected={openTab === 3}
                 className={
-                  "" +
-                  (openTab === 3
+                  openTab === 3
                     ? "underline decoration-4 text-iff-orange underline-offset-8"
-                    : "text-body-grey")
+                    : "text-body-grey"
                 }
-                onClick={(e) => {
-                  e.preventDefault();
+                onClick={() => {
                   setOpenTab(3);
                   setCurrentMembership({
                     type: "Annual Membership",
@@ -689,12 +689,9 @@ const Tabs = ({ setCurrentMembership }) => {
                     plan_id: donationData.annual[0].plan_id,
                   });
                 }}
-                data-toggle="tab"
-                href="#link3"
-                role="tablist"
               >
                 Annual
-              </a>
+              </button>
             </li>
           </ul>
           <hr className="h-px mx-auto w-1/2 -mt-3 mb-8 bg-white border-0 dark:bg-gray-700"></hr>
@@ -705,12 +702,14 @@ const Tabs = ({ setCurrentMembership }) => {
                 <div
                   className={openTab === 1 ? "block" : "hidden"}
                   id="One time"
+                  role="tabpanel"
                 >
                   <OneTimeOptions setCurrentMembership={setCurrentMembership} />
                 </div>
                 <div
                   className={openTab === 2 ? "block" : "hidden"}
                   id="Monthly"
+                  role="tabpanel"
                 >
                   <Card
                     type="monthly"
@@ -718,7 +717,7 @@ const Tabs = ({ setCurrentMembership }) => {
                     setCurrentMembership={setCurrentMembership}
                   />
                 </div>
-                <div className={openTab === 3 ? "block" : "hidden"} id="Annual">
+                <div className={openTab === 3 ? "block" : "hidden"} id="Annual" role="tabpanel">
                   <Card
                     type="annual"
                     tiers={donationData.annual}
@@ -802,8 +801,9 @@ function OneTimeOptions({ setCurrentMembership }) {
           Custom amount
         </label>
         <input
+          id="custom-amount"
           type="number"
-          className="w-full rounded-sm border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none sm:text-sm sm:leading-6"
+          className="w-full rounded-sm border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
           placeholder="Enter custom amount"
           min="100"
           step="50"
@@ -875,9 +875,8 @@ const Card = ({ tiers, type, setCurrentMembership }) => {
             <ul>
               {tiers[tier] != undefined &&
                 tiers[tier].perks.map((perk) => (
-                  <li key={perk} className="my-4 text-left text-gray-400">
-                    <li className="flex items-center space-x-3">
-                      <svg
+                  <li key={perk} className="my-4 text-left text-gray-400 flex items-center space-x-3">
+                    <svg
                         className="flex-shrink-0 w-5 h-5 text-green-500 dark:text-green-400"
                         fill="currentColor"
                         viewBox="0 0 20 20"
@@ -890,7 +889,6 @@ const Card = ({ tiers, type, setCurrentMembership }) => {
                         ></path>
                       </svg>
                       <span>{perk}</span>
-                    </li>
                   </li>
                 ))}
             </ul>
@@ -905,12 +903,13 @@ function Steps({ steps, currentStep, setCurrentStep }) {
   return (
     <div className="bg-[#2E2E2E] p-10 grid grid-flow-col grid-cols-1 md:grid-cols-4 lg:grid-cols-5">
       {steps.map((step) => (
-        <div
-          className={`flex flex-row items-center ${step.id <= currentStep ? "text-white hover:cursor-pointer" : ""
-            }`}
-          onClick={() => {
-            if (step.id < currentStep) setCurrentStep(step.id);
-          }}
+        <button
+          key={step.id}
+          type="button"
+          onClick={() => step.id < currentStep && setCurrentStep(step.id)}
+          disabled={step.id >= currentStep}
+          aria-current={step.id === currentStep ? "step" : undefined}
+          className={`flex flex-row items-center ${step.id <= currentStep ? "text-white" : "text-[#888888]"} ${step.id < currentStep ? "cursor-pointer" : "cursor-default"}`}
         >
           <span className="flex-shrink-0">
             <span
@@ -945,7 +944,7 @@ function Steps({ steps, currentStep, setCurrentStep }) {
             </span>
           </span>
           <span className="ml-1">{step.title}</span>
-        </div>
+        </button>
       ))}
     </div>
   );

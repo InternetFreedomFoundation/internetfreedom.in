@@ -69,7 +69,6 @@ function Uuid(props) {
                                     <div className="pb-4">
                                         <Link
                                             to={`/tag/${post.primary_tag?.slug}`}
-                                            aria-label="Author"
                                             className="p-2 px-4 text-sm bg-bg-light-grey rounded-full tracking-tight text-gray-300 mr-2 capitalize hover:text-iff-orange"
                                         >
                                             {post.primary_tag.name}
@@ -88,11 +87,10 @@ function Uuid(props) {
 
                                 <div className="mb-4 mt-8 flex relative -translate-x-1">
                                     <div className="flex flex-col md:flex-row">
-                                        {post.authors.map((author, index) => (
-                                            <div className="flex items-center">
+                                        {post.authors.map((author) => (
+                                            <div className="flex items-center" key={author.slug}>
                                                 <Link
                                                     to={`/author/${author.slug}`}
-                                                    aria-label="Author"
                                                     className="inline-block mb-1"
                                                 >
                                                     <img
@@ -107,7 +105,6 @@ function Uuid(props) {
                                                 <div className="text-center mb-[0.2rem]">
                                                     <Link
                                                         to={`/author/${author.slug}`}
-                                                        aria-label="Author"
                                                         className="font-medium text-bold hover:underline text-iff-orange ml-2 mr-8"
                                                     >
                                                         {author.name}

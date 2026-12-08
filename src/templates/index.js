@@ -1,7 +1,6 @@
 import * as React from "react";
 import PropTypes from "prop-types";
-import { graphql } from "gatsby";
-import { useRef } from "react";
+import { graphql, Link } from "gatsby";
 import {
   Layout,
   ProjectCarousel,
@@ -11,7 +10,6 @@ import {
 import { MetaData } from "../components/common/meta";
 import NewsletterWidget from "../components/NewsletterWidget";
 import projectData from "../../content/projects.json";
-import { navigate } from "gatsby";
 
 /**
  * Main index page (home page)
@@ -23,10 +21,6 @@ import { navigate } from "gatsby";
  */
 const Index = ({ data, location, pageContext }) => {
   const posts = data.allGhostPost.edges;
-  const scrollElement = useRef();
-  const scroll = (scrollOffset) => {
-    scrollElement.current.scrollLeft += scrollOffset;
-  };
   return (
     <>
       <MetaData location={location} />
@@ -45,14 +39,12 @@ const Index = ({ data, location, pageContext }) => {
               <PostCardBlog key={node.id} post={node} number={index + 1} />
             ))}
           </section>
-          <button
-            onClick={() => {
-              navigate("/posts");
-            }}
-            className="mt-6 mb-16 bg-iff-orange hover:bg-iff-orange-700 text-white font-light text-xl leading-6 not-italic py-2 px-4 rounded w-36 h-14"
+          <Link
+            to="/posts/"
+            className="inline-flex items-center justify-center mt-6 mb-16 bg-iff-orange hover:bg-iff-orange-700 text-white font-light text-xl leading-6 not-italic py-2 px-4 rounded w-36 h-14"
           >
             Read more
-          </button>
+          </Link>
           <NewsletterWidget />
           <h1 className="text-subheading-1 mb-4 mt-24 font-bold">
             Campaigns & Projects
@@ -64,6 +56,7 @@ const Index = ({ data, location, pageContext }) => {
             {projectData.content.map((data) => {
               return (
                 <ProjectCarousel
+                  key={data.url}
                   url={data.url}
                   img={data.img}
                   desc={data.desc}

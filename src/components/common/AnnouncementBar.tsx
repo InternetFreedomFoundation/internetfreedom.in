@@ -69,7 +69,9 @@ export default function AnnouncementBar() {
           cursor: 'pointer',
           fontSize: '20px',
           lineHeight: 1,
-          padding: '4px',
+          padding: '10px',
+          minWidth: 44,
+          minHeight: 44,
         }}
       >
         ×

@@ -15,7 +15,7 @@ const Pagination = ({ pageContext }) => {
 
   function handlePageClick(e) {
     if (e.selected !== pageNumber) {
-      if (e.selected == 0) {
+      if (e.selected === 0) {
         navigate(`/${pathPrefix}`);
       } else {
         navigate(`/${pathPrefix}/${e.selected + 1}`);
@@ -33,6 +33,7 @@ const Pagination = ({ pageContext }) => {
         pageRangeDisplayed={3}
         pageCount={numberOfPages}
         previousLabel="<"
+        hrefBuilder={(page) => page === 1 ? `/${pathPrefix}/` : `/${pathPrefix}/${page}/`}
         marginPagesDisplayed={2}
         renderOnZeroPageCount={null}
         initialPage={pageNumber}
