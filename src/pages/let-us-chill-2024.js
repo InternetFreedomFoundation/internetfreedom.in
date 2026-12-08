@@ -2,7 +2,7 @@ import * as React from "react";
 import { Layout } from "../components/common";
 import { SEO } from "../components/seo";
 import faqs from "../../content/MIB-faq.json";
-import { Disclosure } from "@headlessui/react";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 
 
 const Index = () => {
@@ -260,7 +260,7 @@ function FaqSection() {
                                 {({ open }) => (
                                     <>
                                         <dt>
-                                            <Disclosure.Button className="flex w-full items-start justify-between text-left text-gray-900">
+                                            <DisclosureButton className="flex w-full items-start justify-between text-left text-gray-900">
                                                 <span className="text-base font-semibold leading-7">
                                                     {faq.question}
                                                 </span>
@@ -299,13 +299,13 @@ function FaqSection() {
                                                         </svg>
                                                     )}
                                                 </span>
-                                            </Disclosure.Button>
+                                            </DisclosureButton>
                                         </dt>
-                                        <Disclosure.Panel as="dd" className="my-8">
+                                        <DisclosurePanel as="dd" className="my-8">
                                             <p className="prose max-w-2xl"
                                                 dangerouslySetInnerHTML={{ __html: faq.answer }}>
                                             </p>
-                                        </Disclosure.Panel>
+                                        </DisclosurePanel>
                                     </>
                                 )}
                             </Disclosure>

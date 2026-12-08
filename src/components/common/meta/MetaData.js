@@ -12,7 +12,7 @@ import AuthorMeta from "./AuthorMeta";
  * JSON-LD (schema.org), Open Graph (Facebook) and Twitter properties.
  *
  */
-const MetaData = ({ data, settings, title, description, image, location }) => {
+const MetaData = ({ data = {}, settings, title, description, image, location }) => {
   const canonical = new URL(location.pathname, config.siteUrl).toString();
   const { ghostPost, ghostTag, ghostAuthor, ghostPage } = data;
   settings = settings.allGhostSettings.edges[0].node;
@@ -46,10 +46,6 @@ const MetaData = ({ data, settings, title, description, image, location }) => {
       />
     );
   }
-};
-
-MetaData.defaultProps = {
-  data: {},
 };
 
 MetaData.propTypes = {

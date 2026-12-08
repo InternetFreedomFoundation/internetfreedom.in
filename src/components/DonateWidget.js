@@ -1,8 +1,52 @@
-import React, { Fragment } from "react";
-import { useState } from "react";
+import React, { Fragment, useState } from "react";
 import donationData from "../../content/donation.json";
-import { Dialog, RadioGroup, Transition } from "@headlessui/react";
+import {
+  Description,
+  Dialog,
+  DialogPanel,
+  DialogTitle,
+  Field,
+  Fieldset,
+  Input,
+  Label,
+  Legend,
+  Radio,
+  RadioGroup,
+  Tab,
+  TabGroup,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Transition,
+  TransitionChild,
+} from "@headlessui/react";
 import { useRazorpay } from "react-razorpay";
+
+const TABS = [
+  {
+    id: "onetime",
+    label: "One time",
+    type: "One Time Donation",
+    tiers: donationData.onetime,
+    initial: donationData.onetime[1],
+  },
+  {
+    id: "monthly",
+    label: "Monthly",
+    type: "Monthly Membership",
+    tiers: donationData.monthly,
+    initial: donationData.monthly[0],
+  },
+  {
+    id: "annual",
+    label: "Annual",
+    type: "Annual Membership",
+    tiers: donationData.annual,
+    initial: donationData.annual[0],
+  },
+];
+
+const toMembership = (tier, type) => ({ ...tier, type });
 
 const DonateWidget = () => {
   const { Razorpay } = useRazorpay();
@@ -66,7 +110,7 @@ const DonateWidget = () => {
           amount: currentMembership.amount * 100,
           name: "Donate",
           description:
-            "Support the fight for Internet Freedom - " + currentMembership.title,
+            "Support the fight for Internet Freedom - " + currentMembership.name,
           prefill: {
             email: userDetails.email,
             contact: userDetails.phone,
@@ -156,15 +200,8 @@ const DonateWidget = () => {
   ];
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [currentMembership, setCurrentMembership] = useState(
-    {
-      type: "Monthly Membership",
-      title: donationData.monthly[0].name,
-      amount: donationData.monthly[0].amount,
-      frequency: donationData.monthly[0].frequency,
-      perks: donationData.monthly[0].perks,
-      plan_id: donationData.monthly[0].plan_id,
-    }
+  const [currentMembership, setCurrentMembership] = useState(() =>
+    toMembership(TABS[1].initial, TABS[1].type)
   );
   const [userDetails, setUserDetails] = useState({
     name: "",
@@ -181,53 +218,48 @@ const DonateWidget = () => {
 
   return (
     <>
-      <div
-        id="donate-widget"
-        className="w-full h-auto responsive-container -mt-48"
-      >
-        <div className="text-sm font-medium text-gray-500">
-          <div className="bg-[#2E2E2E]">
-            <Steps
-              steps={steps}
-              currentStep={currentStep}
-              setCurrentStep={setCurrentStep}
-            />
-            <div className="w-full h-auto bg-[#212121] p-8">
-              {currentStep === 1 && (
-                <TierSelection
-                  setCurrentStep={setCurrentStep}
-                  setCurrentMembership={setCurrentMembership}
-                  currentMembership={currentMembership}
-                />
-              )}
-              {currentStep === 2 && (
-                <PersonalInfo
-                  setCurrentStep={setCurrentStep}
-                  currentMembership={currentMembership}
-                  userDetails={userDetails}
-                  setUserDetails={setUserDetails}
-                />
-              )}
-              {currentStep === 3 && (
-                <Confirmation
-                  setCurrentStep={setCurrentStep}
-                  currentMembership={currentMembership}
-                  userDetails={userDetails}
-                  handlePayment={handlePayment}
-                  isProcessing={isProcessing}
-                />
-              )}
-            </div>
+      <div id="donate-widget" className="responsive-container -mt-48 w-full">
+        <div className="overflow-clip rounded-xl border border-white/10 bg-bg-dark-grey text-gray-300">
+          <Steps
+            steps={steps}
+            currentStep={currentStep}
+            setCurrentStep={setCurrentStep}
+          />
+          <div className="p-6 sm:p-8">
+            {currentStep === 1 && (
+              <TierSelection
+                setCurrentStep={setCurrentStep}
+                setCurrentMembership={setCurrentMembership}
+                currentMembership={currentMembership}
+              />
+            )}
+            {currentStep === 2 && (
+              <PersonalInfo
+                setCurrentStep={setCurrentStep}
+                currentMembership={currentMembership}
+                userDetails={userDetails}
+                setUserDetails={setUserDetails}
+              />
+            )}
+            {currentStep === 3 && (
+              <Confirmation
+                setCurrentStep={setCurrentStep}
+                currentMembership={currentMembership}
+                userDetails={userDetails}
+                handlePayment={handlePayment}
+                isProcessing={isProcessing}
+              />
+            )}
           </div>
         </div>
-        <span className="p-4 italic text-xs text-gray-400">
+        <p className="mt-4 text-xs text-gray-400">
           All donations to IFF are 50% tax deductible under Section 80G of the
           Income Tax Act
-        </span>
+        </p>
       </div>
       <Transition appear show={isOpen} as={Fragment}>
         <Dialog as="div" className="relative z-10" onClose={closeModal}>
-          <Transition.Child
+          <TransitionChild
             as={Fragment}
             enter="ease-out duration-300"
             enterFrom="opacity-0"
@@ -237,11 +269,11 @@ const DonateWidget = () => {
             leaveTo="opacity-0"
           >
             <div className="fixed inset-0 bg-black/40" />
-          </Transition.Child>
+          </TransitionChild>
 
           <div className="fixed inset-0 overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4 text-center">
-              <Transition.Child
+              <TransitionChild
                 as={Fragment}
                 enter="ease-out duration-300"
                 enterFrom="opacity-0 scale-95"
@@ -250,13 +282,13 @@ const DonateWidget = () => {
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
-                  <Dialog.Title
+                <DialogPanel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
+                  <DialogTitle
                     as="h3"
                     className="text-lg font-medium leading-6 text-gray-900"
                   >
                     {isSuccess ? "Donation Successful" : "Donation Failed"}
-                  </Dialog.Title>
+                  </DialogTitle>
                   <div className="mt-2">
                     <p className="text-sm text-gray-500" aria-live="polite">
                       {paymentMessage}
@@ -272,8 +304,8 @@ const DonateWidget = () => {
                       {isSuccess ? "Continue" : "Close"}
                     </button>
                   </div>
-                </Dialog.Panel>
-              </Transition.Child>
+                </DialogPanel>
+              </TransitionChild>
             </div>
           </div>
         </Dialog>
@@ -281,6 +313,117 @@ const DonateWidget = () => {
     </>
   );
 };
+
+const formatINR = (amount) => {
+  if (amount === "" || amount == null) return "";
+  const n = Number(amount);
+  return Number.isFinite(n) ? n.toLocaleString("en-IN") : "";
+};
+
+const inputClass =
+  "block w-full rounded-md border-0 bg-bg-light-grey py-3 pl-4 text-base text-white placeholder:text-gray-400 focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange";
+
+const CheckIcon = ({ className }) => (
+  <svg
+    className={className}
+    fill="currentColor"
+    viewBox="0 0 20 20"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+    />
+  </svg>
+);
+
+function Steps({ steps, currentStep, setCurrentStep }) {
+  return (
+    <nav
+      aria-label="Donation steps"
+      className="border-b border-white/10 bg-white/5 px-6 py-4"
+    >
+      <ol className="flex flex-wrap items-center gap-x-8 gap-y-2">
+        {steps.map((step) => {
+          const done = step.id < currentStep;
+          const current = step.id === currentStep;
+          return (
+            <li key={step.id}>
+              <button
+                type="button"
+                onClick={() => done && setCurrentStep(step.id)}
+                disabled={!done}
+                aria-current={current ? "step" : undefined}
+                className={`flex items-center gap-2 text-sm ${current
+                  ? "font-medium text-white"
+                  : done
+                    ? "text-gray-300 hover:text-white"
+                    : "text-body-grey"
+                  } ${done ? "cursor-pointer" : "cursor-default"}`}
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${done || current
+                    ? "bg-iff-orange text-white"
+                    : "border border-body-grey text-body-grey"
+                    }`}
+                >
+                  {done ? <CheckIcon className="h-3.5 w-3.5" /> : step.id}
+                </span>
+                {step.title}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function Summary({ membership, children }) {
+  const { type, name, amount, frequency } = membership;
+  return (
+    <aside className="w-full rounded-lg bg-bg-light-grey p-6 lg:w-1/4">
+      <p className="text-xs font-medium uppercase tracking-wider text-body-grey">
+        {type}
+      </p>
+      {frequency !== "onetime" && (
+        <p className="mt-1 text-sm text-gray-300">{name}</p>
+      )}
+      <p className="mt-3 text-4xl font-semibold tabular-nums text-white">
+        ₹{formatINR(amount)}
+        {frequency === "monthly" && (
+          <span className="ml-1 text-sm font-normal text-body-grey">/ month</span>
+        )}
+        {frequency === "annual" && (
+          <span className="ml-1 text-sm font-normal text-body-grey">/ year</span>
+        )}
+      </p>
+      <div className="mt-6 space-y-3">{children}</div>
+    </aside>
+  );
+}
+
+const BackButton = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="w-full py-2 text-sm text-body-grey hover:text-white"
+  >
+    Back
+  </button>
+);
+
+const PerkList = ({ perks }) => (
+  <ul className="mt-4 space-y-3">
+    {perks.map((perk) => (
+      <li key={perk} className="flex items-center gap-3 text-gray-300">
+        <CheckIcon className="h-5 w-5 shrink-0 text-iff-orange" />
+        <span>{perk}</span>
+      </li>
+    ))}
+  </ul>
+);
 
 const TierSelection = ({
   setCurrentStep,
@@ -290,44 +433,182 @@ const TierSelection = ({
   const [amountError, setAmountError] = useState("");
 
   return (
-    <div className="flex sm:flex-row flex-col">
-      <Tabs setCurrentMembership={setCurrentMembership} />
-      <div className="bg-[#2E2E2E] sm:w-1/4 w-full rounded-md">
-        <div className="w-full h-full p-8 flex flex-col items-center justify-center space-y-5">
-          <span className="text-[#888888]">{currentMembership.type}</span>
-          {currentMembership.frequency !== "onetime" && (
-            <span className="text-white text-xl text-center">
-              {currentMembership.title}
-            </span>
-          )}
-          <span className="text-white text-3xl">
-            ₹{currentMembership.amount}
-          </span>
-          <button
-            className="btn mt-4"
-            type="button"
-            onClick={() => {
-              const amount = Number(currentMembership.amount);
-              if (!Number.isInteger(amount) || amount < 100) {
-                setAmountError("Please choose or enter a donation of at least ₹100.");
-                return;
-              }
-              setAmountError("");
-              setCurrentStep(2);
-            }}
-          >
-            Next
-          </button>
-          {amountError && (
-            <p className="text-center text-sm text-red-300" role="alert">
-              {amountError}
-            </p>
-          )}
-        </div>
+    <div className="flex flex-col gap-8 lg:flex-row lg:items-center">
+      <div className="lg:w-3/4">
+        <Tabs setCurrentMembership={setCurrentMembership} />
       </div>
+      <Summary membership={currentMembership}>
+        <button
+          className="btn w-full py-3"
+          type="button"
+          onClick={() => {
+            const amount = Number(currentMembership.amount);
+            if (!Number.isInteger(amount) || amount < 100) {
+              setAmountError("Please choose or enter a donation of at least ₹100.");
+              return;
+            }
+            setAmountError("");
+            setCurrentStep(2);
+          }}
+        >
+          Next
+        </button>
+        {amountError && (
+          <p className="text-center text-sm text-red-300" role="alert">
+            {amountError}
+          </p>
+        )}
+      </Summary>
     </div>
   );
 };
+
+function Tabs({ setCurrentMembership }) {
+  const [selections, setSelections] = useState(() =>
+    Object.fromEntries(TABS.map((tab) => [tab.id, tab.initial]))
+  );
+
+  const select = (tab, tier) => {
+    setSelections((current) => ({ ...current, [tab.id]: tier }));
+    setCurrentMembership(toMembership(tier, tab.type));
+  };
+
+  return (
+    <TabGroup
+      defaultIndex={1}
+      onChange={(index) => {
+        const tab = TABS[index];
+        setCurrentMembership(toMembership(selections[tab.id], tab.type));
+      }}
+    >
+      <TabList
+        aria-label="Donation frequency"
+        className="flex border-b border-white/10"
+      >
+        {TABS.map((tab) => (
+          <Tab
+            key={tab.id}
+            className="-mb-px flex-1 border-b-2 px-4 py-3 text-sm font-medium text-body-grey hover:text-gray-300 data-selected:border-iff-orange data-selected:text-white data-focus:outline-none data-focus:ring-2 data-focus:ring-iff-orange"
+          >
+            {tab.label}
+          </Tab>
+        ))}
+      </TabList>
+      <TabPanels className="pt-6">
+        {TABS.map((tab) => (
+          <TabPanel key={tab.id}>
+            <TierPicker
+              tiers={tab.tiers}
+              type={tab.type}
+              selected={selections[tab.id]}
+              onChange={(tier) => select(tab, tier)}
+            />
+          </TabPanel>
+        ))}
+      </TabPanels>
+    </TabGroup>
+  );
+}
+
+function TierPicker({ tiers, type, selected, onChange }) {
+  const perks = selected.perks ?? [];
+  const customAmount =
+    selected.name === "Custom Amount" ? selected.amount : "";
+
+  return (
+    <>
+      <RadioGroup
+        aria-label="Donation amount"
+        value={selected}
+        onChange={onChange}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+      >
+        {tiers.map((tier) => (
+          <Radio
+            key={tier.id ?? tier.plan_id}
+            value={tier}
+            className="relative flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-white/10 bg-white/5 px-2 py-4 text-center text-gray-100 hover:bg-white/10 sm:px-4 sm:py-5 data-checked:border-iff-orange data-checked:bg-iff-orange/10 data-checked:text-white data-focus:outline-none data-focus:ring-2 data-focus:ring-iff-orange"
+          >
+            {({ checked }) => (
+              <>
+                <Label
+                  as="span"
+                  className="text-xl font-semibold tabular-nums sm:text-2xl"
+                >
+                  ₹{formatINR(tier.amount)}
+                </Label>
+                {tier.name && (
+                  <Description
+                    as="span"
+                    className="text-xs text-body-grey"
+                  >
+                    {tier.name}
+                  </Description>
+                )}
+                {checked && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-iff-orange text-white"
+                  >
+                    <CheckIcon className="h-3 w-3" />
+                  </span>
+                )}
+              </>
+            )}
+          </Radio>
+        ))}
+      </RadioGroup>
+      {type === "One Time Donation" && (
+        <Field className="mt-6 flex items-center gap-4">
+          <Label className="shrink-0 text-sm font-medium text-gray-300">
+            Custom amount
+          </Label>
+          <div className="relative flex-1">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-body-grey"
+            >
+              ₹
+            </span>
+            <Input
+              type="number"
+              min="100"
+              step="50"
+              placeholder="Enter custom amount"
+              value={customAmount}
+              onChange={(e) =>
+                onChange({
+                  name: "Custom Amount",
+                  amount: e.target.value,
+                  frequency: "onetime",
+                  perks: [],
+                })
+              }
+              className={`${inputClass} pl-8 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
+            />
+          </div>
+        </Field>
+      )}
+      {perks.length > 0 && (
+        <div className="mt-8">
+          <p className="font-semibold text-white">
+            {selected.name} membership perks
+          </p>
+          <PerkList perks={perks} />
+        </div>
+      )}
+    </>
+  );
+}
+
+const FIELDS = [
+  { name: "name", label: "Name", type: "text", autoComplete: "name", placeholder: "Enter Your Full Name" },
+  { name: "pan", label: "PAN", type: "text", maxLength: 10, placeholder: "ABCDE1234F" },
+  { name: "email", label: "Email", type: "email", autoComplete: "email", placeholder: "test@example.com" },
+  { name: "phone", label: "Phone Number", type: "tel", inputMode: "numeric", maxLength: 10, autoComplete: "tel", placeholder: "9876543210" },
+  { name: "address", label: "Address", type: "text", autoComplete: "street-address" },
+  { name: "pincode", label: "Pincode", type: "text", inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" },
+];
 
 const PersonalInfo = ({
   setCurrentStep,
@@ -367,176 +648,46 @@ const PersonalInfo = ({
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0];
     if (firstError) {
-      document.getElementById(firstError)?.focus();
+      e.target.querySelector(`[name="${firstError}"]`)?.focus();
       return;
     }
     setCurrentStep(3);
   };
 
   return (
-    <form className="flex sm:flex-row flex-col" onSubmit={handleSubmit} noValidate>
-      <div className="sm:w-3/4 w-full p-4">
-        <div className="sm:grid w-full sm:grid-cols-2 space-y-5 sm:space-y-0 gap-x-6 gap-y-8">
-          <div className="col-span-1">
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium leading-6 text-white"
-            >
-              Name
-            </label>
-            <div className="mt-2">
-              <input
-                type="text"
+    <form
+      className="flex flex-col gap-8 lg:flex-row lg:items-center"
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      <Fieldset className="lg:w-3/4">
+        <Legend as="h2" className="text-xl font-semibold text-white">Personal Info</Legend>
+        <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+          {FIELDS.map(({ name, label, ...props }) => (
+            <Field key={name}>
+              <Label className="block text-sm font-medium text-white">
+                {label}
+              </Label>
+              <Input
+                {...props}
+                name={name}
                 onChange={handleChange}
-                value={userDetails.name}
+                value={userDetails[name]}
                 required
-                name="name"
-                id="name"
-                autoComplete="name"
-                placeholder="Enter Your Full Name"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
+                invalid={!!errors[name]}
+                className={`${inputClass} mt-2`}
               />
-              {errors.name && <FieldError message={errors.name} />}
-            </div>
-          </div>
-          <div className="col-span-1">
-            <label
-              htmlFor="pan"
-              className="block text-sm font-medium leading-6 text-white"
-            >
-              PAN
-            </label>
-            <div className="mt-2">
-              <input
-                type="text"
-                onChange={handleChange}
-                value={userDetails.pan}
-                maxLength={10}
-                required
-                name="pan"
-                id="pan"
-                placeholder="ABCDE1234F"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
-              />
-              {errors.pan && <FieldError message={errors.pan} />}
-            </div>
-          </div>
-          <div className="col-span-1">
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium leading-6 text-white"
-            >
-              Email
-            </label>
-            <div className="mt-2">
-              <input
-                type="email"
-                onChange={handleChange}
-                value={userDetails.email}
-                required
-                name="email"
-                id="email"
-                autoComplete="email"
-                placeholder="test@example.com"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
-              />
-              {errors.email && <FieldError message={errors.email} />}
-            </div>
-          </div>
-          <div className="col-span-1">
-            <label
-              htmlFor="phone"
-              className="block text-sm font-medium leading-6 text-white"
-            >
-              Phone Number
-            </label>
-            <div className="mt-2">
-              <input
-                type="tel"
-                onChange={handleChange}
-                value={userDetails.phone}
-                inputMode="numeric"
-                maxLength={10}
-                required
-                name="phone"
-                id="phone"
-                autoComplete="tel"
-                placeholder="9876543210"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
-              />
-              {errors.phone && <FieldError message={errors.phone} />}
-            </div>
-          </div>
-          <div className="col-span-1">
-            <label
-              htmlFor="address"
-              className="block text-sm font-medium leading-6 text-white"
-            >
-              Address
-            </label>
-            <div className="mt-2">
-              <input
-                type="text"
-                onChange={handleChange}
-                value={userDetails.address}
-                required
-                name="address"
-                id="address"
-                autoComplete="street-address"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
-              />
-              {errors.address && <FieldError message={errors.address} />}
-            </div>
-          </div>
-          <div className="col-span-1">
-            <label
-              htmlFor="pincode"
-              className="block text-sm font-medium leading-6 text-white"
-            >
-              Pincode
-            </label>
-            <div className="mt-2">
-              <input
-                type="text"
-                onChange={handleChange}
-                value={userDetails.pincode}
-                inputMode="numeric"
-                maxLength={6}
-                required
-                name="pincode"
-                id="pincode"
-                autoComplete="postal-code"
-                className="block w-full rounded border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
-              />
-              {errors.pincode && <FieldError message={errors.pincode} />}
-            </div>
-          </div>
+              {errors[name] && <FieldError message={errors[name]} />}
+            </Field>
+          ))}
         </div>
-      </div>
-      <div className="bg-[#2E2E2E] sm:w-1/4 w-full rounded-md">
-        <div className="w-full h-full p-8 flex flex-col items-center justify-center space-y-5">
-          <span className="text-[#888888]">{currentMembership.type}</span>
-          {currentMembership.frequency !== "onetime" && <span className="text-white text-xl text-center">
-            {currentMembership.title}
-          </span>}
-          <span className="text-white text-3xl">
-            ₹{currentMembership.amount}
-          </span>
-          <button
-            className="btn mt-4"
-            type="submit"
-          >
-            Next
-          </button>
-          <button
-            className="text-iff-orange mt-4"
-            type="button"
-            onClick={() => setCurrentStep(1)}
-          >
-            Back
-          </button>
-        </div>
-      </div>
+      </Fieldset>
+      <Summary membership={currentMembership}>
+        <button className="btn w-full py-3" type="submit">
+          Next
+        </button>
+        <BackButton onClick={() => setCurrentStep(1)} />
+      </Summary>
     </form>
   );
 };
@@ -548,413 +699,50 @@ const Confirmation = ({
   handlePayment,
   isProcessing,
 }) => {
-  return (
-    <div className="flex sm:flex-row flex-col">
-      <div className="sm:w-3/4 w-full flex flex-col space-y-5">
-        <span className="text-[#888888]">{currentMembership.type}</span>
-        <span className="text-white text-xl">{currentMembership.title}</span>
-        <div className="flex flex-col">
-          <span className="text-[#888888]">Your Contribution</span>
-          <span className="text-white text-3xl pt-2">
-            ₹{currentMembership.amount}
-          </span>
-        </div>
-        {currentMembership.perks.length != 0 && <div className="">
-          <p className="font-bold text-white">
-            {currentMembership.title} membership perks
-          </p>
-          <ul>
-            {currentMembership.perks.map((perk) => (
-              <li key={perk} className="my-4 text-left text-gray-400 flex items-center space-x-3">
-                <svg
-                    className="flex-shrink-0 w-5 h-5 text-green-500 dark:text-green-400"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                      clipRule="evenodd"
-                    ></path>
-                  </svg>
-                  <span>{perk}</span>
-              </li>
-            ))}
-          </ul>
-        </div>}
-      </div>
-      <div className="bg-[#2E2E2E] w-full mt-10 sm:mt-0 sm:w-1/4 rounded-md">
-        <div className="w-full h-full p-8 flex flex-col items-center justify-center space-y-5">
-          <span className="text-[#888888]">
-            {userDetails.name}, would you like to proceed with making the
-            donation?
-          </span>
-          <button className="btn mt-4" onClick={handlePayment} disabled={isProcessing}>
-            {isProcessing ? "Starting payment..." : `Pay ₹${currentMembership.amount}`}
-          </button>
-          <button
-            className="text-iff-orange mt-4"
-            type="button"
-            onClick={() => {
-              setCurrentStep(2);
-            }}
-          >
-            Back
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const Tabs = ({ setCurrentMembership }) => {
-  const [openTab, setOpenTab] = React.useState(1);
-  return (
-    <>
-      <div className="flex flex-wrap sm:w-3/4 w-full">
-        <div className="w-full">
-          <ul
-            className="flex mb-0 list-none flex-wrap pt-3 pb-4 flex-row"
-            role="tablist"
-          >
-            <li className="-mb-px mr-2 last:mr-0 flex-auto text-right">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={openTab === 1}
-                className={
-                  openTab === 1
-                    ? "underline decoration-4 text-iff-orange underline-offset-8"
-                    : "text-body-grey"
-                }
-                onClick={() => {
-                  setOpenTab(1);
-                  setCurrentMembership({
-                    type: "One Time Donation",
-                    title: donationData.onetime[1].name,
-                    amount: donationData.onetime[1].amount,
-                    frequency: donationData.onetime[1].frequency,
-                    description: donationData.onetime[1].description,
-                    perks: donationData.onetime[1].perks,
-                  });
-                }}
-              >
-                One time
-              </button>
-            </li>
-            <li className="-mb-px mr-2 last:mr-0 flex-auto text-center">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={openTab === 2}
-                className={
-                  openTab === 2
-                    ? "underline decoration-4 text-iff-orange underline-offset-8"
-                    : "text-body-grey"
-                }
-                onClick={() => {
-                  setOpenTab(2);
-                  setCurrentMembership({
-                    type: "Monthly Membership",
-                    title: donationData.monthly[0].name,
-                    frequency: donationData.monthly[0].frequency,
-                    amount: donationData.monthly[0].amount,
-                    perks: donationData.monthly[0].perks,
-                    plan_id: donationData.monthly[0].plan_id,
-                  });
-                }}
-              >
-                Monthly
-              </button>
-            </li>
-            <li className="-mb-px mr-2 last:mr-0 flex-auto text-left">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={openTab === 3}
-                className={
-                  openTab === 3
-                    ? "underline decoration-4 text-iff-orange underline-offset-8"
-                    : "text-body-grey"
-                }
-                onClick={() => {
-                  setOpenTab(3);
-                  setCurrentMembership({
-                    type: "Annual Membership",
-                    title: donationData.annual[0].name,
-                    frequency: donationData.annual[0].frequency,
-                    amount: donationData.annual[0].amount,
-                    perks: donationData.annual[0].perks,
-                    plan_id: donationData.annual[0].plan_id,
-                  });
-                }}
-              >
-                Annual
-              </button>
-            </li>
-          </ul>
-          <hr className="h-px mx-auto w-1/2 -mt-3 mb-8 bg-white border-0 dark:bg-gray-700"></hr>
-
-          <div className="relative flex flex-col min-w-0 break-words w-full mb-6 rounded">
-            <div className="px-4 py-5 flex-auto">
-              <div className="tab-content tab-space">
-                <div
-                  className={openTab === 1 ? "block" : "hidden"}
-                  id="One time"
-                  role="tabpanel"
-                >
-                  <OneTimeOptions setCurrentMembership={setCurrentMembership} />
-                </div>
-                <div
-                  className={openTab === 2 ? "block" : "hidden"}
-                  id="Monthly"
-                  role="tabpanel"
-                >
-                  <Card
-                    type="monthly"
-                    tiers={donationData.monthly}
-                    setCurrentMembership={setCurrentMembership}
-                  />
-                </div>
-                <div className={openTab === 3 ? "block" : "hidden"} id="Annual" role="tabpanel">
-                  <Card
-                    type="annual"
-                    tiers={donationData.annual}
-                    setCurrentMembership={setCurrentMembership}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-};
-
-function classNames(...classes) {
-  return classes.filter(Boolean).join(" ");
-}
-
-function OneTimeOptions({ setCurrentMembership }) {
-  const [selectedAmount, setSelectedAmount] = useState(donationData.onetime[1]);
-
-  React.useEffect(() => {
-    setCurrentMembership({
-      type: "One Time Donation",
-      frequency: selectedAmount.frequency,
-      title: selectedAmount.title,
-      amount: selectedAmount.amount,
-      description: selectedAmount.description,
-      perks: selectedAmount.perks,
-    });
-  }, [selectedAmount]);
+  const perks = currentMembership.perks ?? [];
 
   return (
-    <>
-      <RadioGroup value={selectedAmount} onChange={setSelectedAmount}>
-        <div className="mt-4 grid grid-cols-1 gap-y-6 sm:grid-cols-3 sm:gap-x-4">
-          {donationData.onetime.map((amount) => (
-            <RadioGroup.Option
-              key={amount.id}
-              value={amount}
-              className={({ checked, active }) =>
-                classNames(
-                  checked ? "border-transparent" : "border-gray-600",
-                  active ? "border-iff-orange ring-2 ring-iff-orange" : "",
-                  "relative flex cursor-pointer rounded-lg border bg-white/10 p-4 shadow-sm focus:outline-none"
-                )
-              }
-            >
-              {({ checked, active }) => (
-                <>
-                  <span className="flex flex-1">
-                    <span className="flex flex-col mx-auto ">
-                      <RadioGroup.Label
-                        as="span"
-                        className="text-xl font-medium text-gray-100"
-                      >
-                        {amount.title}
-                      </RadioGroup.Label>
-                    </span>
-                  </span>
-                  <span
-                    className={classNames(
-                      active ? "border" : "border-2",
-                      checked ? "border-iff-orange" : "border-transparent",
-                      "pointer-events-none absolute -inset-px rounded-lg"
-                    )}
-                    aria-hidden="true"
-                  />
-                </>
-              )}
-            </RadioGroup.Option>
-          ))}
-        </div>
-      </RadioGroup>
-      <div className="mt-5">
-        <label
-          htmlFor="custom-amount"
-          className="block text-sm font-medium leading-6 text-gray-300"
-        >
-          Custom amount
-        </label>
-        <input
-          id="custom-amount"
-          type="number"
-          className="w-full rounded-sm border-0 py-1.5 pl-4 text-white placeholder:text-gray-400 bg-[#2E2E2E] focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange sm:text-sm sm:leading-6"
-          placeholder="Enter custom amount"
-          min="100"
-          step="50"
-          onChange={(e) => {
-            setCurrentMembership({
-              type: "One Time Donation",
-              title: "Custom Amount",
-              amount: e.target.value,
-              frequency: "onetime",
-              description: "One Time Donation",
-              perks: [],
-            });
-          }}
-        />
-      </div>
-    </>
-  );
-}
-
-const Card = ({ tiers, type, setCurrentMembership }) => {
-  const [tier, setTier] = React.useState(0);
-  return (
-    <div className="flex flex-row mb-4">
-      <div className="w-full" id="picker">
-        <div className="flex flex-col">
-          <div className="flex flex-row flex-wrap">
-            {tiers.map(function (d, idx) {
-              return (
-                <div
-                  key={d.plan_id || `${type}-${idx}`}
-                  className="lg:w-1/3 my-3"
-                  onClick={(e) => {
-                    setCurrentMembership({
-                      type:
-                        (type == "monthly" ? "Monthly" : "Annual") +
-                        " Membership",
-                      title: d["name"],
-                      amount: d["amount"],
-                      perks: d["perks"],
-                      plan_id: d["plan_id"],
-                      frequency: d["frequency"]
-                    });
-                    setTier(idx);
-                  }}
-                >
-                  <input
-                    id={type + "-" + idx}
-                    name={type}
-                    type="radio"
-                    className="accent-iff-orange"
-                    checked={tier === idx}
-                  />
-                  <label
-                    className="relative cursor-pointer items-center rounded-full p-3"
-                    htmlFor={type + "-" + idx}
-                    data-ripple-dark="true"
-                  >
-                    {d["name"]}
-                  </label>
-                </div>
-              );
-            })}
-          </div>
-          <hr className="h-px mx-auto w-full my-4 bg-white border-0 dark:bg-gray-700"></hr>
-          <div className="">
-            <p className="font-bold text-white">
-              {tiers[tier] != undefined && tiers[tier]["name"]} membership perks
+    <div className="flex flex-col gap-8 lg:flex-row">
+      <div className="lg:w-3/4">
+        <h2 className="text-xl font-semibold text-white">Confirmation</h2>
+        <p className="mt-1 text-sm text-body-grey">
+          {currentMembership.type}
+          {currentMembership.frequency !== "onetime" &&
+            ` · ${currentMembership.name}`}
+        </p>
+        {perks.length > 0 && (
+          <div className="mt-8">
+            <p className="font-semibold text-white">
+              {currentMembership.name} membership perks
             </p>
-            <ul>
-              {tiers[tier] != undefined &&
-                tiers[tier].perks.map((perk) => (
-                  <li key={perk} className="my-4 text-left text-gray-400 flex items-center space-x-3">
-                    <svg
-                        className="flex-shrink-0 w-5 h-5 text-green-500 dark:text-green-400"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        ></path>
-                      </svg>
-                      <span>{perk}</span>
-                  </li>
-                ))}
-            </ul>
+            <PerkList perks={perks} />
           </div>
-        </div>
+        )}
       </div>
+      <Summary membership={currentMembership}>
+        <p className="text-sm text-gray-300">
+          {userDetails.name}, would you like to proceed with making the donation?
+        </p>
+        <button
+          className="btn w-full py-3"
+          onClick={handlePayment}
+          disabled={isProcessing}
+        >
+          {isProcessing
+            ? "Starting payment..."
+            : `Pay ₹${formatINR(currentMembership.amount)}`}
+        </button>
+        <BackButton onClick={() => setCurrentStep(2)} />
+      </Summary>
     </div>
   );
 };
-
-function Steps({ steps, currentStep, setCurrentStep }) {
-  return (
-    <div className="bg-[#2E2E2E] p-10 grid grid-flow-col grid-cols-1 md:grid-cols-4 lg:grid-cols-5">
-      {steps.map((step) => (
-        <button
-          key={step.id}
-          type="button"
-          onClick={() => step.id < currentStep && setCurrentStep(step.id)}
-          disabled={step.id >= currentStep}
-          aria-current={step.id === currentStep ? "step" : undefined}
-          className={`flex flex-row items-center ${step.id <= currentStep ? "text-white" : "text-[#888888]"} ${step.id < currentStep ? "cursor-pointer" : "cursor-default"}`}
-        >
-          <span className="flex-shrink-0">
-            <span
-              className={`flex h-4 w-4 items-center justify-center rounded-full ${step.id < currentStep
-                ? "bg-[#1D6411]"
-                : step.id === currentStep
-                  ? "bg-iff-orange"
-                  : "bg-[#444444]"
-                }`}
-            >
-              {step.id < currentStep ? (
-                <svg
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <path
-                    clipRule="evenodd"
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  />
-                </svg>
-              ) : (
-                <span
-                  className={`${step.id === currentStep ? "text-white" : "text-[#888888]"
-                    } text-xs`}
-                >
-                  {step.id}
-                </span>
-              )}
-            </span>
-          </span>
-          <span className="ml-1">{step.title}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function FieldError({ message }) {
   return (
-    <p className="mt-1 text-sm text-red-300" role="alert">
+    <Description className="mt-1 text-sm text-red-300" role="alert">
       {message}
-    </p>
+    </Description>
   );
 }
 
