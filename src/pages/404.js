@@ -1,10 +1,11 @@
 import * as React from "react";
+import { Link } from "gatsby";
 import { Layout } from "../components/common";
 
 const links = [
   { title: 'Donate', description: 'Donate to Internet Freedom Foundation', url: '/donate/' },
   { title: 'Support', description: 'Our contact info and support  ', url: '/contact/' },
-  { title: 'Blog', description: 'Read our articles', url: '/blogs/' },
+  { title: 'Blog', description: 'Read our articles', url: '/posts/' },
 ]
 
 export default function NotFoundPage() {
@@ -35,10 +36,10 @@ export default function NotFoundPage() {
                     <div className="min-w-0 flex-1">
                       <h3 className="text-base font-medium text-gray-900 underline underline-offset-4">
                         <span>
-                          <a href={link.url} className="focus:outline-none">
+                          <Link to={link.url}>
                             <span className="absolute inset-0" aria-hidden="true" />
                             {link.title}
-                          </a>
+                          </Link>
                         </span>
                       </h3>
                       <p className="text-base text-gray-500">{link.description}</p>
@@ -49,9 +50,9 @@ export default function NotFoundPage() {
                 ))}
               </ul>
               <div className="mt-8">
-                <a href="/" className="text-base font-medium text-iff-orange">
+                <Link to="/" className="text-base font-medium text-iff-orange">
                   Or go back home<span aria-hidden="true"> &rarr;</span>
-                </a>
+                </Link>
               </div>
             </div>
           </div>
