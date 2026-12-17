@@ -30,7 +30,7 @@ const TABS = [
     label: "Monthly",
     type: "Monthly Membership",
     cta: "Continue with",
-    frequencySuffix: "/ month",
+    frequencySuffix: " / month",
     tiers: donationData.monthly,
     initial: donationData.monthly[1],
   },
@@ -39,7 +39,7 @@ const TABS = [
     label: "Annual",
     type: "Annual Membership",
     cta: "Continue with",
-    frequencySuffix: "/ year",
+    frequencySuffix: " / year",
     tiers: donationData.annual,
     initial: donationData.annual[0],
   },
@@ -338,8 +338,12 @@ function StepHeader({ currentStep }) {
                   </span>
                 )}
                 <span
-                  className={`hidden text-[13px] font-bold uppercase tracking-[0.04em] sm:inline ${
-                    current ? "text-[#F5F5F5]" : done ? "text-[#A3A3A3]" : "text-[#8A8A8A]"
+                  className={`hidden text-[13px] tracking-[0.04em] sm:inline ${
+                    current
+                      ? "font-semibold uppercase text-[#C0C0C0]"
+                      : done
+                        ? "font-medium uppercase text-[#8A8A8A]"
+                        : "font-medium uppercase text-[#6E6E6E]"
                   }`}
                 >
                   {title}
@@ -361,7 +365,7 @@ function StepHeader({ currentStep }) {
           <span className="text-[13px] font-bold uppercase tracking-[0.04em] text-[#F5F5F5]">
             {STEPS[currentStep - 1]}
           </span>
-          <span className="text-[13px] tabular-nums text-[#A3A3A3]">
+          <span className="text-[13px] tabular-nums text-[#8A8A8A]">
             {currentStep} of {STEPS.length}
           </span>
         </div>
@@ -461,23 +465,25 @@ const TierSelection = ({ setCurrentStep, currentMembership, setCurrentMembership
   };
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
+    <div className="flex flex-col">
       <FrequencyTabs
         frequency={frequency}
         setFrequency={setFrequency}
         setCurrentMembership={setCurrentMembership}
         clearError={() => setAmountError("")}
       />
-      <TierPicker
-        tab={tab}
-        membership={currentMembership}
-        isOneTime={isOneTime}
-        onChange={(tier) => {
-          setAmountError("");
-          setCurrentMembership(toMembership(tier, tab.type));
-        }}
-      />
-      <div className="flex flex-col gap-4">
+      <div className="mt-7 sm:mt-8">
+        <TierPicker
+          tab={tab}
+          membership={currentMembership}
+          isOneTime={isOneTime}
+          onChange={(tier) => {
+            setAmountError("");
+            setCurrentMembership(toMembership(tier, tab.type));
+          }}
+        />
+      </div>
+      <div className="mt-7 flex flex-col gap-4 sm:mt-8">
         {amountError && (
           <p className="text-sm text-red-300" role="alert">
             {amountError}
@@ -485,8 +491,7 @@ const TierSelection = ({ setCurrentStep, currentMembership, setCurrentMembership
         )}
         <button type="button" className={primaryButton} onClick={goNext}>
           {tab.cta}
-          {hasAmount ? ` ₹${formatINR(currentMembership.amount)}` : ""}
-          {hasAmount ? tab.frequencySuffix : ""}
+          {hasAmount ? ` ₹${formatINR(currentMembership.amount)}${tab.frequencySuffix}` : ""}
         </button>
       </div>
     </div>
@@ -541,8 +546,8 @@ function TierPicker({ tab, membership, isOneTime, onChange }) {
     perks.length === 1
       ? "grid grid-cols-1 gap-y-3"
       : perks.length === 2
-        ? "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2"
-        : "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3";
+        ? "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 sm:justify-items-center"
+        : "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[repeat(2,max-content)] sm:justify-around lg:grid-cols-[repeat(3,max-content)]";
 
   return (
     <div className="flex flex-col gap-5">
@@ -562,7 +567,7 @@ function TierPicker({ tab, membership, isOneTime, onChange }) {
             <Radio
               key={key}
               value={key}
-              className={`relative flex min-h-[78px] min-w-0 cursor-pointer flex-row items-center justify-center rounded-xl border-2 px-3 py-4 text-center transition-colors sm:min-h-[101px] data-focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange ${
+              className={`relative flex min-h-[92px] min-w-0 cursor-pointer flex-row items-center justify-center rounded-xl border-2 px-3 py-4 text-center transition-colors sm:min-h-[112px] data-focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange ${
                 checked
                   ? "border-iff-orange bg-[#3A2A22]"
                   : "border-[#333333] bg-[#232323] hover:border-[#4A4A4A]"
@@ -571,24 +576,24 @@ function TierPicker({ tab, membership, isOneTime, onChange }) {
               {isOneTime ? (
                 <Label
                   as="span"
-                  className="text-[18px] font-bold tabular-nums leading-[22px] tracking-[-0.01em] text-[#F5F5F5] sm:text-[28px] sm:leading-[34px]"
+                  className="text-[20px] font-bold tabular-nums leading-6 tracking-[-0.01em] text-[#F5F5F5] sm:text-[30px] sm:leading-[36px]"
                 >
                   <span className="text-[#A3A3A3]">₹</span> {formatINR(tier.amount)}
                 </Label>
               ) : (
-                <span className="flex min-w-0 flex-col items-center gap-1 text-center">
+                <span className="flex min-w-0 flex-col items-center gap-2 text-center">
                   <Label
                     as="span"
-                    className="text-[14px] font-bold leading-[18px] text-[#F5F5F5] sm:text-base sm:leading-5"
+                    className="text-[13px] font-medium leading-[18px] text-[#A3A3A3] sm:text-sm sm:leading-5"
                   >
                     {tier.name}
                   </Label>
                   <span className="flex flex-col items-center sm:block">
-                    <span className="text-lg font-bold leading-[22px] tabular-nums tracking-[-0.01em] text-[#F5F5F5] sm:text-2xl sm:leading-[30px]">
+                    <span className="text-[22px] font-bold leading-[26px] tabular-nums tracking-[-0.01em] text-[#F5F5F5] sm:text-[28px] sm:leading-[34px]">
                       <span className="text-[#A3A3A3]">₹</span> {formatINR(tier.amount)}
                     </span>
                     <span className="text-[11px] leading-4 text-[#A3A3A3] sm:text-[13px] sm:leading-normal">
-                      {" "}{tab.frequencySuffix}
+                      {tab.frequencySuffix}
                     </span>
                   </span>
                 </span>
@@ -639,23 +644,22 @@ function TierPicker({ tab, membership, isOneTime, onChange }) {
         </Field>
       )}
       {perks.length > 0 && (
-        <div
-          aria-live="polite"
-          className="flex flex-col gap-3 rounded-xl bg-bg-black px-4 py-4 sm:px-5"
-        >
-          <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-[#A3A3A3]">
-            {membership.name} includes
+        <div aria-live="polite" className="-mt-1 flex flex-col gap-1.5">
+          <p className="px-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8A8A8A] sm:px-5">
+            Perks included
           </p>
-          <ul className={perkGrid}>
-            {perks.map((perk) => (
-              <li key={perk} className="flex items-center gap-3 text-[15px] text-[#F5F5F5]">
-                <span className="flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center rounded-full bg-iff-orange/15">
-                  <CheckIcon className="h-[13px] w-[13px] text-iff-orange" />
-                </span>
-                {perk}
-              </li>
-            ))}
-          </ul>
+          <div className="rounded-xl bg-[#2A2A2A] px-4 py-4 sm:px-5">
+            <ul className={perkGrid}>
+              {perks.map((perk) => (
+                <li key={perk} className="flex items-center gap-3 text-[14px] text-[#D4D4D4]">
+                  <span className="flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center">
+                    <CheckIcon className="h-[20px] w-[20px] text-iff-orange" />
+                  </span>
+                  {perk}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
     </div>
@@ -667,7 +671,7 @@ const FIELDS = [
     group: "Personal",
     fields: [
       { name: "name", label: "Name", type: "text", autoComplete: "name", placeholder: "Enter your full name" },
-      { name: "pan", label: "PAN", hint: "for your 80G receipt", type: "text", inputMode: "text", autoCapitalize: "characters", autoCorrect: "off", spellCheck: false, maxLength: 10, placeholder: "ABCDE1234F" },
+      { name: "pan", label: "PAN", type: "text", inputMode: "text", autoCapitalize: "characters", autoCorrect: "off", spellCheck: false, maxLength: 10, placeholder: "ABCDE1234F" },
     ],
   },
   {
