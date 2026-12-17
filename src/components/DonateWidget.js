@@ -9,14 +9,8 @@ import {
   Fieldset,
   Input,
   Label,
-  Legend,
   Radio,
   RadioGroup,
-  Tab,
-  TabGroup,
-  TabList,
-  TabPanel,
-  TabPanels,
   Transition,
   TransitionChild,
 } from "@headlessui/react";
@@ -27,6 +21,7 @@ const TABS = [
     id: "onetime",
     label: "One time",
     type: "One Time Donation",
+    cta: "Continue with",
     tiers: donationData.onetime,
     initial: donationData.onetime[1],
   },
@@ -34,19 +29,31 @@ const TABS = [
     id: "monthly",
     label: "Monthly",
     type: "Monthly Membership",
+    cta: "Continue with",
+    frequencySuffix: "/ month",
     tiers: donationData.monthly,
-    initial: donationData.monthly[0],
+    initial: donationData.monthly[1],
   },
   {
     id: "annual",
     label: "Annual",
     type: "Annual Membership",
+    cta: "Continue with",
+    frequencySuffix: "/ year",
     tiers: donationData.annual,
     initial: donationData.annual[0],
   },
 ];
 
+const STEPS = ["Choose amount", "Your details", "Review & pay"];
+
 const toMembership = (tier, type) => ({ ...tier, type });
+
+const formatINR = (amount) => {
+  if (amount === "" || amount == null) return "";
+  const n = Number(amount);
+  return Number.isFinite(n) ? n.toLocaleString("en-IN") : "";
+};
 
 const DonateWidget = () => {
   const { Razorpay } = useRazorpay();
@@ -56,43 +63,36 @@ const DonateWidget = () => {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const createOrder = async (orderType) => {
-    if (!['SUBS-PROXY', 'ONETIME-PROXY'].includes(orderType)) {
+    if (!["SUBS-PROXY", "ONETIME-PROXY"].includes(orderType)) {
       throw new Error('Invalid orderType. Must be either "SUBS-PROXY" or "ONETIME-PROXY"');
     }
 
-    const fetchOrder = await fetch(
-      '/api/donate',
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+    const fetchOrder = await fetch("/api/donate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: userDetails.name,
+        email: userDetails.email,
+        contact: userDetails.phone,
+        pan: userDetails.pan,
+        plan: currentMembership.plan_id,
+        max_amount: currentMembership.amount * 100,
+        type: orderType,
+        frequency: currentMembership.frequency,
+        address: {
+          address_line1: userDetails.address,
+          pincode: parseInt(userDetails.pincode),
         },
-        body: JSON.stringify({
-          name: userDetails.name,
-          email: userDetails.email,
-          contact: userDetails.phone,
-          pan: userDetails.pan,
-          plan: currentMembership.plan_id,
-          max_amount: currentMembership.amount * 100,
-          type: orderType,
-          frequency: currentMembership.frequency,
-          address: {
-            address_line1: userDetails.address,
-            pincode: parseInt(userDetails.pincode),
-          },
-          source: window.location.search || window.location.pathname,
-        }),
-      }
-    );
+        source: window.location.search || window.location.pathname,
+      }),
+    });
 
     if (!fetchOrder.ok) {
       throw new Error("Unable to start the payment");
     }
 
-    const order = await fetchOrder.json();
-    return order;
+    return fetchOrder.json();
   };
-
 
   const handlePayment = async () => {
     if (isProcessing) return;
@@ -101,35 +101,20 @@ const DonateWidget = () => {
     let options = {};
     try {
       if (currentMembership.frequency !== "onetime") {
-        // handle subscription donations
-        const sub = await createOrder('SUBS-PROXY');
-
+        const sub = await createOrder("SUBS-PROXY");
         options = {
           key: "rzp_live_hjnqVr1bRh6gsb",
           subscription_id: sub.id,
           amount: currentMembership.amount * 100,
           name: "Donate",
-          description:
-            "Support the fight for Internet Freedom - " + currentMembership.name,
-          prefill: {
-            email: userDetails.email,
-            contact: userDetails.phone,
-          },
-          notes: {
-            REFERENCE: sub.reference,
-            EMAIL: userDetails.email,
-          },
-          handler: (res) => {
-            handlePaymentResponse(res);
-          },
-          theme: {
-            color: "#CC7755",
-          },
+          description: "Support the fight for Internet Freedom - " + currentMembership.name,
+          prefill: { email: userDetails.email, contact: userDetails.phone },
+          notes: { REFERENCE: sub.reference, EMAIL: userDetails.email },
+          handler: handlePaymentResponse,
+          theme: { color: "#CC7755" },
         };
       } else {
-        // handle one time donations
-        const order = await createOrder('ONETIME-PROXY');
-
+        const order = await createOrder("ONETIME-PROXY");
         options = {
           key: "rzp_live_hjnqVr1bRh6gsb",
           amount: currentMembership.amount * 100,
@@ -137,21 +122,14 @@ const DonateWidget = () => {
           name: "Donate",
           description: "Support the fight for Internet Freedom",
           order_id: order.id,
-          handler: (res) => {
-            handlePaymentResponse(res);
-          },
+          handler: handlePaymentResponse,
           prefill: {
             name: userDetails.name,
             email: userDetails.email,
             contact: userDetails.phone,
           },
-          notes: {
-            EMAIL: userDetails.email,
-            REFERENCE: order.reference,
-          },
-          theme: {
-            color: "#CC7755",
-          },
+          notes: { EMAIL: userDetails.email, REFERENCE: order.reference },
+          theme: { color: "#CC7755" },
         };
       }
 
@@ -184,24 +162,9 @@ const DonateWidget = () => {
     }
   };
 
-  const steps = [
-    {
-      id: 1,
-      title: "Choose Tier",
-    },
-    {
-      id: 2,
-      title: "Personal Info",
-    },
-    {
-      id: 3,
-      title: "Confirmation",
-    },
-  ];
-
   const [currentStep, setCurrentStep] = useState(1);
   const [currentMembership, setCurrentMembership] = useState(() =>
-    toMembership(TABS[1].initial, TABS[1].type)
+    toMembership(TABS[0].initial, TABS[0].type)
   );
   const [userDetails, setUserDetails] = useState({
     name: "",
@@ -212,20 +175,14 @@ const DonateWidget = () => {
     pincode: "",
   });
 
-  const closeModal = () => {
-    setIsOpen(false);
-  };
+  const closeModal = () => setIsOpen(false);
 
   return (
     <>
-      <div id="donate-widget" className="responsive-container -mt-48 w-full">
-        <div className="overflow-clip rounded-xl border border-white/10 bg-bg-dark-grey text-gray-300">
-          <Steps
-            steps={steps}
-            currentStep={currentStep}
-            setCurrentStep={setCurrentStep}
-          />
-          <div className="p-6 sm:p-8">
+      <div id="donate-widget" className="responsive-container -mt-48 w-full pb-8 sm:pb-12">
+        <div className="overflow-clip rounded-2xl border border-white/[0.12] bg-bg-dark-grey text-[#F5F5F5] shadow-2xl shadow-black/40">
+          <StepHeader currentStep={currentStep} />
+          <div className="p-5 sm:p-8">
             {currentStep === 1 && (
               <TierSelection
                 setCurrentStep={setCurrentStep}
@@ -252,7 +209,7 @@ const DonateWidget = () => {
             )}
           </div>
         </div>
-        <p className="mt-4 text-xs text-gray-400">
+        <p className="mt-5 px-5 text-[13px] leading-5 text-[#A3A3A3] sm:px-8">
           All donations to IFF are 50% tax deductible under Section 80G of the
           Income Tax Act
         </p>
@@ -270,7 +227,6 @@ const DonateWidget = () => {
           >
             <div className="fixed inset-0 bg-black/40" />
           </TransitionChild>
-
           <div className="fixed inset-0 overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4 text-center">
               <TransitionChild
@@ -283,10 +239,7 @@ const DonateWidget = () => {
                 leaveTo="opacity-0 scale-95"
               >
                 <DialogPanel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
-                  <DialogTitle
-                    as="h3"
-                    className="text-lg font-medium leading-6 text-gray-900"
-                  >
+                  <DialogTitle as="h3" className="text-lg font-medium leading-6 text-gray-900">
                     {isSuccess ? "Donation Successful" : "Donation Failed"}
                   </DialogTitle>
                   <div className="mt-2">
@@ -294,13 +247,8 @@ const DonateWidget = () => {
                       {paymentMessage}
                     </p>
                   </div>
-
                   <div className="mt-4">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={closeModal}
-                    >
+                    <button type="button" className="btn-secondary" onClick={closeModal}>
                       {isSuccess ? "Continue" : "Close"}
                     </button>
                   </div>
@@ -314,22 +262,8 @@ const DonateWidget = () => {
   );
 };
 
-const formatINR = (amount) => {
-  if (amount === "" || amount == null) return "";
-  const n = Number(amount);
-  return Number.isFinite(n) ? n.toLocaleString("en-IN") : "";
-};
-
-const inputClass =
-  "block w-full rounded-md border-0 bg-bg-light-grey py-3 pl-4 text-base text-white placeholder:text-gray-400 focus:bg-[#3E3E3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange";
-
-const CheckIcon = ({ className }) => (
-  <svg
-    className={className}
-    fill="currentColor"
-    viewBox="0 0 20 20"
-    aria-hidden="true"
-  >
+const CheckIcon = ({ className = "h-3.5 w-3.5" }) => (
+  <svg className={className} fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
     <path
       fillRule="evenodd"
       clipRule="evenodd"
@@ -338,284 +272,429 @@ const CheckIcon = ({ className }) => (
   </svg>
 );
 
-function Steps({ steps, currentStep, setCurrentStep }) {
+const ShieldIcon = ({ className = "h-4 w-4" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+
+const ArrowLeftIcon = () => (
+  <svg
+    className="h-4 w-4"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M19 12H5" />
+    <path d="M12 19l-7-7 7-7" />
+  </svg>
+);
+
+function StepHeader({ currentStep }) {
   return (
     <nav
       aria-label="Donation steps"
-      className="border-b border-white/10 bg-white/5 px-6 py-4"
+      className="border-b border-white/[0.06] px-5 py-4 sm:px-8"
     >
-      <ol className="flex flex-wrap items-center gap-x-8 gap-y-2">
-        {steps.map((step) => {
-          const done = step.id < currentStep;
-          const current = step.id === currentStep;
+      <ol className="flex items-center">
+        {STEPS.map((title, i) => {
+          const id = i + 1;
+          const done = id < currentStep;
+          const current = id === currentStep;
           return (
-            <li key={step.id}>
-              <button
-                type="button"
-                onClick={() => done && setCurrentStep(step.id)}
-                disabled={!done}
-                aria-current={current ? "step" : undefined}
-                className={`flex items-center gap-2 text-sm ${current
-                  ? "font-medium text-white"
-                  : done
-                    ? "text-gray-300 hover:text-white"
-                    : "text-body-grey"
-                  } ${done ? "cursor-pointer" : "cursor-default"}`}
-              >
-                <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${done || current
-                    ? "bg-iff-orange text-white"
-                    : "border border-body-grey text-body-grey"
+            <li
+              key={title}
+              className={`flex min-w-0 ${id < STEPS.length ? "flex-1" : "flex-none"}`}
+              aria-current={current ? "step" : undefined}
+            >
+              <span className="flex items-center gap-2.5">
+                {done ? (
+                  <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-iff-orange">
+                    <CheckIcon className="h-3 w-3 text-iff-orange" />
+                  </span>
+                ) : (
+                  <span
+                    className={`flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      current
+                        ? "bg-iff-orange text-bg-black"
+                        : "border border-[#4A4A4A] text-[#8A8A8A]"
                     }`}
+                  >
+                    {id}
+                  </span>
+                )}
+                <span
+                  className={`hidden text-[13px] font-bold uppercase tracking-[0.04em] sm:inline ${
+                    current ? "text-[#F5F5F5]" : done ? "text-[#A3A3A3]" : "text-[#8A8A8A]"
+                  }`}
                 >
-                  {done ? <CheckIcon className="h-3.5 w-3.5" /> : step.id}
+                  {title}
                 </span>
-                {step.title}
-              </button>
+              </span>
+              {id < STEPS.length ? (
+                <span
+                  className={`ml-4 mr-4 h-px flex-1 self-center ${
+                    done ? "bg-iff-orange" : "bg-[#3A3A3A]"
+                  }`}
+                />
+              ) : null}
             </li>
           );
         })}
       </ol>
+      <div className="mt-3 flex flex-col gap-3 sm:hidden">
+        <div className="flex items-baseline justify-between">
+          <span className="text-[13px] font-bold uppercase tracking-[0.04em] text-[#F5F5F5]">
+            {STEPS[currentStep - 1]}
+          </span>
+          <span className="text-[13px] tabular-nums text-[#A3A3A3]">
+            {currentStep} of {STEPS.length}
+          </span>
+        </div>
+        <span className="h-[3px] rounded-full bg-[#2E2E2E]">
+          <span
+            className="block h-[3px] rounded-full bg-iff-orange"
+            style={{ width: `${(currentStep * 100) / STEPS.length}%` }}
+          />
+        </span>
+      </div>
     </nav>
   );
 }
 
-function Summary({ membership, children }) {
-  const { type, name, amount, frequency } = membership;
+function DonationStrip({ membership, onEdit }) {
+  const isMembership = membership.frequency !== "onetime";
+  const period = membership.frequency === "monthly" ? "Monthly" : "Annual";
   return (
-    <aside className="w-full rounded-lg bg-bg-light-grey p-6 lg:w-1/4">
-      <p className="text-xs font-medium uppercase tracking-wider text-body-grey">
-        {type}
-      </p>
-      {frequency !== "onetime" && (
-        <p className="mt-1 text-sm text-gray-300">{name}</p>
-      )}
-      <p className="mt-3 text-4xl font-semibold tabular-nums text-white">
-        ₹{formatINR(amount)}
-        {frequency === "monthly" && (
-          <span className="ml-1 text-sm font-normal text-body-grey">/ month</span>
+    <div className="flex flex-col gap-3 rounded-[10px] bg-bg-black px-4 py-3.5">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A3A3A3]">
+          Your donation
+        </p>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="text-[13px] font-bold text-iff-orange hover:text-iff-orange/80"
+          >
+            Change
+          </button>
         )}
-        {frequency === "annual" && (
-          <span className="ml-1 text-sm font-normal text-body-grey">/ year</span>
-        )}
-      </p>
-      <div className="mt-6 space-y-3">{children}</div>
-    </aside>
+      </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          {isMembership && (
+            <span className="text-[15px] font-bold leading-5 text-[#F5F5F5]">
+              {membership.name}
+            </span>
+          )}
+          <span
+            className={
+              isMembership
+                ? "text-[13px] leading-5 text-[#A3A3A3]"
+                : "text-[15px] font-bold text-[#F5F5F5]"
+            }
+          >
+            {isMembership ? `${period} membership` : "One time donation"}
+          </span>
+        </div>
+        <div className="flex flex-col items-end">
+          <span className="text-xl font-bold leading-6 tabular-nums tracking-[-0.01em] text-[#F5F5F5]">
+            <span className="text-[#A3A3A3]">₹</span> {formatINR(membership.amount)}
+          </span>
+          {isMembership && (
+            <span className="text-[13px] leading-5 text-[#A3A3A3]">
+              per {membership.frequency === "monthly" ? "month" : "year"}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
-const BackButton = ({ onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="w-full py-2 text-sm text-body-grey hover:text-white"
-  >
-    Back
-  </button>
-);
+const primaryButton =
+  "flex h-[52px] w-full items-center justify-center rounded-[10px] bg-iff-orange px-6 text-base font-bold text-bg-black transition-colors hover:bg-iff-orange/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F5F5] focus-visible:ring-offset-2 focus-visible:ring-offset-bg-dark-grey disabled:opacity-60";
 
-const PerkList = ({ perks }) => (
-  <ul className="mt-4 space-y-3">
-    {perks.map((perk) => (
-      <li key={perk} className="flex items-center gap-3 text-gray-300">
-        <CheckIcon className="h-5 w-5 shrink-0 text-iff-orange" />
-        <span>{perk}</span>
-      </li>
-    ))}
-  </ul>
-);
+const backButton =
+  "flex items-center justify-center gap-2 self-center py-2 text-sm font-bold text-[#A3A3A3] hover:text-[#F5F5F5] sm:self-auto sm:px-2";
 
-const TierSelection = ({
-  setCurrentStep,
-  currentMembership,
-  setCurrentMembership,
-}) => {
+const fieldInput =
+  "mt-2 block h-12 w-full rounded-[10px] border border-[#3A3A3A] bg-[#2A2A2A] px-3.5 text-[15px] text-[#F5F5F5] placeholder:text-[14px] placeholder:text-[#7A7A7A] focus:border-iff-orange focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange";
+
+const TierSelection = ({ setCurrentStep, currentMembership, setCurrentMembership }) => {
   const [amountError, setAmountError] = useState("");
+  const [frequency, setFrequency] = useState(
+    TABS.find((t) => t.id === currentMembership.frequency)?.id ?? TABS[0].id
+  );
+
+  const tab = TABS.find((t) => t.id === frequency);
+  const isOneTime = frequency === "onetime";
+  const hasAmount = Number(currentMembership.amount) > 0;
+
+  const goNext = () => {
+    const amount = Number(currentMembership.amount);
+    if (!Number.isInteger(amount) || amount < 100) {
+      setAmountError("Please choose or enter a donation of at least ₹100.");
+      return;
+    }
+    if (amount % 50 !== 0) {
+      setAmountError("⚠️ Please enter the custom amount in multiples of ₹50.");
+      return;
+    }
+    setAmountError("");
+    setCurrentStep(2);
+  };
 
   return (
-    <div className="flex flex-col gap-8 lg:flex-row lg:items-center">
-      <div className="lg:w-3/4">
-        <Tabs setCurrentMembership={setCurrentMembership} />
-      </div>
-      <Summary membership={currentMembership}>
-        <button
-          className="btn w-full py-3"
-          type="button"
-          onClick={() => {
-            const amount = Number(currentMembership.amount);
-            if (!Number.isInteger(amount) || amount < 100) {
-              setAmountError("Please choose or enter a donation of at least ₹100.");
-              return;
-            }
-            setAmountError("");
-            setCurrentStep(2);
-          }}
-        >
-          Next
-        </button>
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <FrequencyTabs
+        frequency={frequency}
+        setFrequency={setFrequency}
+        setCurrentMembership={setCurrentMembership}
+        clearError={() => setAmountError("")}
+      />
+      <TierPicker
+        tab={tab}
+        membership={currentMembership}
+        isOneTime={isOneTime}
+        onChange={(tier) => {
+          setAmountError("");
+          setCurrentMembership(toMembership(tier, tab.type));
+        }}
+      />
+      <div className="flex flex-col gap-4">
         {amountError && (
-          <p className="text-center text-sm text-red-300" role="alert">
+          <p className="text-sm text-red-300" role="alert">
             {amountError}
           </p>
         )}
-      </Summary>
+        <button type="button" className={primaryButton} onClick={goNext}>
+          {tab.cta}
+          {hasAmount ? ` ₹${formatINR(currentMembership.amount)}` : ""}
+          {hasAmount ? tab.frequencySuffix : ""}
+        </button>
+      </div>
     </div>
   );
 };
 
-function Tabs({ setCurrentMembership }) {
-  const [selections, setSelections] = useState(() =>
-    Object.fromEntries(TABS.map((tab) => [tab.id, tab.initial]))
-  );
-
-  const select = (tab, tier) => {
-    setSelections((current) => ({ ...current, [tab.id]: tier }));
-    setCurrentMembership(toMembership(tier, tab.type));
-  };
-
+function FrequencyTabs({ frequency, setFrequency, setCurrentMembership, clearError }) {
   return (
-    <TabGroup
-      defaultIndex={1}
-      onChange={(index) => {
-        const tab = TABS[index];
-        setCurrentMembership(toMembership(selections[tab.id], tab.type));
-      }}
-    >
-      <TabList
-        aria-label="Donation frequency"
-        className="flex border-b border-white/10"
-      >
-        {TABS.map((tab) => (
-          <Tab
+    <div role="tablist" aria-label="Donation frequency" className="flex w-full gap-1 rounded-xl bg-bg-black p-1">
+      {TABS.map((tab) => {
+        const selected = tab.id === frequency;
+        return (
+          <button
             key={tab.id}
-            className="-mb-px flex-1 border-b-2 px-4 py-3 text-sm font-medium text-body-grey hover:text-gray-300 data-selected:border-iff-orange data-selected:text-white data-focus:outline-none data-focus:ring-2 data-focus:ring-iff-orange"
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => {
+              if (selected) return;
+              setFrequency(tab.id);
+              clearError();
+              setCurrentMembership(toMembership(tab.initial, tab.type));
+            }}
+            className={`flex flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-4 py-2 text-[13px] font-bold tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange ${
+              selected
+                ? "bg-[#2A2A2A] text-[#F5F5F5]"
+                : "text-[#8A8A8A] hover:text-[#C0C0C0]"
+            }`}
           >
             {tab.label}
-          </Tab>
-        ))}
-      </TabList>
-      <TabPanels className="pt-6">
-        {TABS.map((tab) => (
-          <TabPanel key={tab.id}>
-            <TierPicker
-              tiers={tab.tiers}
-              type={tab.type}
-              selected={selections[tab.id]}
-              onChange={(tier) => select(tab, tier)}
-            />
-          </TabPanel>
-        ))}
-      </TabPanels>
-    </TabGroup>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-function TierPicker({ tiers, type, selected, onChange }) {
-  const perks = selected.perks ?? [];
-  const customAmount =
-    selected.name === "Custom Amount" ? selected.amount : "";
+function TierPicker({ tab, membership, isOneTime, onChange }) {
+  const selectedKey = isOneTime ? membership.amount : membership.plan_id;
+  const perkTier = isOneTime
+    ? membership
+    : [...tab.tiers].reverse().find((t) => t.plan_id === selectedKey);
+  const perks = perkTier?.perks ?? [];
+  const customAmount = membership.name === "Custom amount" ? membership.amount : "";
+  const isCustom = membership.name === "Custom amount";
+  const hasAmount = Number(membership.amount) > 0;
+  const tierGrid =
+    tab.tiers.length === 2
+      ? "grid grid-cols-2 gap-3"
+      : "grid grid-cols-2 gap-3 sm:grid-cols-3";
+  const perkGrid =
+    perks.length === 1
+      ? "grid grid-cols-1 gap-y-3"
+      : perks.length === 2
+        ? "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2"
+        : "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3";
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       <RadioGroup
         aria-label="Donation amount"
-        value={selected}
-        onChange={onChange}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+        value={selectedKey}
+        onChange={(value) => {
+          const tier = tab.tiers.find((t) => (isOneTime ? t.amount : t.plan_id) === value);
+          if (tier) onChange(tier);
+        }}
+        className={tierGrid}
       >
-        {tiers.map((tier) => (
-          <Radio
-            key={tier.id ?? tier.plan_id}
-            value={tier}
-            className="relative flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-white/10 bg-white/5 px-2 py-4 text-center text-gray-100 hover:bg-white/10 sm:px-4 sm:py-5 data-checked:border-iff-orange data-checked:bg-iff-orange/10 data-checked:text-white data-focus:outline-none data-focus:ring-2 data-focus:ring-iff-orange"
-          >
-            {({ checked }) => (
-              <>
+        {tab.tiers.map((tier) => {
+          const key = isOneTime ? tier.amount : tier.plan_id;
+          const checked = key === selectedKey && !isCustom;
+          return (
+            <Radio
+              key={key}
+              value={key}
+              className={`relative flex min-h-[78px] min-w-0 cursor-pointer flex-row items-center justify-center rounded-xl border-2 px-3 py-4 text-center transition-colors sm:min-h-[101px] data-focus:outline-none focus-visible:ring-2 focus-visible:ring-iff-orange ${
+                checked
+                  ? "border-iff-orange bg-[#3A2A22]"
+                  : "border-[#333333] bg-[#232323] hover:border-[#4A4A4A]"
+              }`}
+            >
+              {isOneTime ? (
                 <Label
                   as="span"
-                  className="text-xl font-semibold tabular-nums sm:text-2xl"
+                  className="text-[18px] font-bold tabular-nums leading-[22px] tracking-[-0.01em] text-[#F5F5F5] sm:text-[28px] sm:leading-[34px]"
                 >
-                  ₹{formatINR(tier.amount)}
+                  <span className="text-[#A3A3A3]">₹</span> {formatINR(tier.amount)}
                 </Label>
-                {tier.name && (
-                  <Description
+              ) : (
+                <span className="flex min-w-0 flex-col items-center gap-1 text-center">
+                  <Label
                     as="span"
-                    className="text-xs text-body-grey"
+                    className="text-[14px] font-bold leading-[18px] text-[#F5F5F5] sm:text-base sm:leading-5"
                   >
                     {tier.name}
-                  </Description>
-                )}
-                {checked && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-iff-orange text-white"
-                  >
-                    <CheckIcon className="h-3 w-3" />
+                  </Label>
+                  <span className="flex flex-col items-center sm:block">
+                    <span className="text-lg font-bold leading-[22px] tabular-nums tracking-[-0.01em] text-[#F5F5F5] sm:text-2xl sm:leading-[30px]">
+                      <span className="text-[#A3A3A3]">₹</span> {formatINR(tier.amount)}
+                    </span>
+                    <span className="text-[11px] leading-4 text-[#A3A3A3] sm:text-[13px] sm:leading-normal">
+                      {" "}{tab.frequencySuffix}
+                    </span>
                   </span>
-                )}
-              </>
-            )}
-          </Radio>
-        ))}
+                </span>
+              )}
+              {checked && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-iff-orange"
+                >
+                  <CheckIcon className="h-3 w-3 text-bg-black" />
+                </span>
+              )}
+            </Radio>
+          );
+        })}
       </RadioGroup>
-      {type === "One Time Donation" && (
-        <Field className="mt-6 flex items-center gap-4">
-          <Label className="shrink-0 text-sm font-medium text-gray-300">
-            Custom amount
-          </Label>
-          <div className="relative flex-1">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-body-grey"
-            >
-              ₹
+      {isOneTime && (
+        <Field className="flex flex-col gap-2">
+          <Label className="text-[13px] font-bold text-[#A3A3A3]">Custom amount</Label>
+          <div
+            className={`flex h-[60px] items-center justify-between rounded-xl border-2 bg-[#232323] px-4 focus-within:border-iff-orange sm:px-[18px] ${
+              isCustom && hasAmount ? "border-iff-orange" : "border-[#333333]"
+            }`}
+          >
+            <span className="flex flex-col gap-px" aria-hidden="true">
+              <span className="text-lg font-bold leading-5 text-[#A3A3A3]">₹</span>
+              <span className="text-[11px] font-bold tracking-[0.04em] text-[#A3A3A3]">INR</span>
             </span>
             <Input
               type="number"
+              inputMode="numeric"
               min="100"
               step="50"
-              placeholder="Enter custom amount"
+              placeholder="0"
+              aria-label="Custom donation amount in Indian rupees"
               value={customAmount}
               onChange={(e) =>
                 onChange({
-                  name: "Custom Amount",
+                  name: "Custom amount",
                   amount: e.target.value,
                   frequency: "onetime",
                   perks: [],
                 })
               }
-              className={`${inputClass} pl-8 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
+              className="w-full bg-transparent pl-3 text-right text-[28px] font-bold leading-8 tabular-nums tracking-[-0.01em] text-[#F5F5F5] placeholder:text-[#7A7A7A] focus:outline-none [color-scheme:dark]"
             />
           </div>
         </Field>
       )}
       {perks.length > 0 && (
-        <div className="mt-8">
-          <p className="font-semibold text-white">
-            {selected.name} membership perks
+        <div
+          aria-live="polite"
+          className="flex flex-col gap-3 rounded-xl bg-bg-black px-4 py-4 sm:px-5"
+        >
+          <p className="text-[13px] font-bold uppercase tracking-[0.04em] text-[#A3A3A3]">
+            {membership.name} includes
           </p>
-          <PerkList perks={perks} />
+          <ul className={perkGrid}>
+            {perks.map((perk) => (
+              <li key={perk} className="flex items-center gap-3 text-[15px] text-[#F5F5F5]">
+                <span className="flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center rounded-full bg-iff-orange/15">
+                  <CheckIcon className="h-[13px] w-[13px] text-iff-orange" />
+                </span>
+                {perk}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 const FIELDS = [
-  { name: "name", label: "Name", type: "text", autoComplete: "name", placeholder: "Enter Your Full Name" },
-  { name: "pan", label: "PAN", type: "text", maxLength: 10, placeholder: "ABCDE1234F" },
-  { name: "email", label: "Email", type: "email", autoComplete: "email", placeholder: "test@example.com" },
-  { name: "phone", label: "Phone Number", type: "tel", inputMode: "numeric", maxLength: 10, autoComplete: "tel", placeholder: "9876543210" },
-  { name: "address", label: "Address", type: "text", autoComplete: "street-address" },
-  { name: "pincode", label: "Pincode", type: "text", inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" },
+  {
+    group: "Personal",
+    fields: [
+      { name: "name", label: "Name", type: "text", autoComplete: "name", placeholder: "Enter your full name" },
+      { name: "pan", label: "PAN", hint: "for your 80G receipt", type: "text", inputMode: "text", autoCapitalize: "characters", autoCorrect: "off", spellCheck: false, maxLength: 10, placeholder: "ABCDE1234F" },
+    ],
+  },
+  {
+    group: "Contact",
+    fields: [
+      { name: "email", label: "Email", type: "email", inputMode: "email", autoCapitalize: "none", autoCorrect: "off", spellCheck: false, autoComplete: "email", placeholder: "name@example.com" },
+      { name: "phone", label: "Phone", type: "tel", inputMode: "tel", maxLength: 10, autoComplete: "tel", placeholder: "98765 43210" },
+    ],
+  },
+  {
+    group: "Address",
+    fields: [
+      { name: "address", label: "Address", type: "text", autoComplete: "street-address", placeholder: "Street address" },
+      { name: "pincode", label: "Pincode", type: "text", inputMode: "numeric", maxLength: 6, autoComplete: "postal-code", placeholder: "110001" },
+    ],
+  },
 ];
 
-const PersonalInfo = ({
-  setCurrentStep,
-  currentMembership,
-  userDetails,
-  setUserDetails,
-}) => {
+function FieldError({ message }) {
+  return (
+    <Description className="mt-1 text-sm text-red-300" role="alert">
+      {message}
+    </Description>
+  );
+}
+
+const PersonalInfo = ({ setCurrentStep, currentMembership, userDetails, setUserDetails }) => {
   const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
@@ -632,19 +711,11 @@ const PersonalInfo = ({
     const nextErrors = {};
     const { name, pan, email, phone, address, pincode } = userDetails;
     if (!name.trim()) nextErrors.name = "Please enter your full name.";
-    if (!/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(pan)) {
-      nextErrors.pan = "Please enter a valid 10-character PAN.";
-    }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      nextErrors.email = "Please enter a valid email address.";
-    }
-    if (!/^[0-9]{10}$/.test(phone)) {
-      nextErrors.phone = "Please enter a 10-digit phone number.";
-    }
+    if (!/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(pan)) nextErrors.pan = "Please enter a valid 10-character PAN.";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) nextErrors.email = "Please enter a valid email address.";
+    if (!/^[0-9]{10}$/.test(phone)) nextErrors.phone = "Please enter a 10-digit phone number.";
     if (!address.trim()) nextErrors.address = "Please enter your address.";
-    if (!/^[0-9]{6}$/.test(pincode)) {
-      nextErrors.pincode = "Please enter a 6-digit pincode.";
-    }
+    if (!/^[0-9]{6}$/.test(pincode)) nextErrors.pincode = "Please enter a 6-digit pincode.";
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0];
     if (firstError) {
@@ -655,95 +726,123 @@ const PersonalInfo = ({
   };
 
   return (
-    <form
-      className="flex flex-col gap-8 lg:flex-row lg:items-center"
-      onSubmit={handleSubmit}
-      noValidate
-    >
-      <Fieldset className="lg:w-3/4">
-        <Legend as="h2" className="text-xl font-semibold text-white">Personal Info</Legend>
-        <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
-          {FIELDS.map(({ name, label, ...props }) => (
-            <Field key={name}>
-              <Label className="block text-sm font-medium text-white">
-                {label}
-              </Label>
-              <Input
-                {...props}
-                name={name}
-                onChange={handleChange}
-                value={userDetails[name]}
-                required
-                invalid={!!errors[name]}
-                className={`${inputClass} mt-2`}
-              />
-              {errors[name] && <FieldError message={errors[name]} />}
-            </Field>
+    <form className="flex flex-col gap-5 sm:gap-6" onSubmit={handleSubmit} noValidate>
+      <DonationStrip membership={currentMembership} onEdit={() => setCurrentStep(1)} />
+      <Fieldset aria-label="Your details" className="m-0 min-w-0 border-0 p-0 px-4">
+        <div className="flex flex-col gap-9">
+          {FIELDS.map(({ group, fields }) => (
+            <div key={group} role="group" aria-label={group} className="flex flex-col gap-3">
+              <p className="text-[14px] font-semibold uppercase tracking-[0.08em] text-[#B0B0B0]">
+                {group}
+              </p>
+              <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-5">
+                {fields.map(({ name, label, hint, ...props }) => (
+                  <Field key={name} className="flex flex-col">
+                    <Label className="text-[13px] font-medium text-[#8E8E8E]">
+                      {label}
+                      {hint && <span className="text-[#7A7A7A]"> · {hint}</span>}
+                    </Label>
+                    <Input
+                      {...props}
+                      name={name}
+                      onChange={handleChange}
+                      value={userDetails[name]}
+                      required
+                      invalid={!!errors[name]}
+                      className={fieldInput}
+                    />
+                    {errors[name] && <FieldError message={errors[name]} />}
+                  </Field>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </Fieldset>
-      <Summary membership={currentMembership}>
-        <button className="btn w-full py-3" type="submit">
-          Next
+      <div className="flex flex-col gap-3 px-4 sm:flex-row-reverse sm:items-center sm:justify-between">
+        <button className={`${primaryButton} sm:w-auto sm:px-8`} type="submit">
+          Continue to review
         </button>
-        <BackButton onClick={() => setCurrentStep(1)} />
-      </Summary>
+        <button className={backButton} type="button" onClick={() => setCurrentStep(1)}>
+          <ArrowLeftIcon />
+          Back
+        </button>
+      </div>
     </form>
   );
 };
 
-const Confirmation = ({
-  setCurrentStep,
-  currentMembership,
-  userDetails,
-  handlePayment,
-  isProcessing,
-}) => {
-  const perks = currentMembership.perks ?? [];
+const Confirmation = ({ setCurrentStep, currentMembership, userDetails, handlePayment, isProcessing }) => {
+  const details = [
+    ["Name", userDetails.name],
+    ["PAN", userDetails.pan],
+    ["Email", userDetails.email],
+    ["Phone", userDetails.phone],
+    ["Address", userDetails.address],
+    ["Pincode", userDetails.pincode],
+  ];
 
+  const isMembership = currentMembership.frequency !== "onetime";
   return (
-    <div className="flex flex-col gap-8 lg:flex-row">
-      <div className="lg:w-3/4">
-        <h2 className="text-xl font-semibold text-white">Confirmation</h2>
-        <p className="mt-1 text-sm text-body-grey">
-          {currentMembership.type}
-          {currentMembership.frequency !== "onetime" &&
-            ` · ${currentMembership.name}`}
-        </p>
-        {perks.length > 0 && (
-          <div className="mt-8">
-            <p className="font-semibold text-white">
-              {currentMembership.name} membership perks
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="flex flex-col gap-1">
+        {isMembership ? (
+          <>
+            <p className="text-xl font-bold text-[#F5F5F5]">
+              {currentMembership.name}
             </p>
-            <PerkList perks={perks} />
-          </div>
+            <p className="text-[13px] text-[#A3A3A3]">
+              {currentMembership.type}
+            </p>
+          </>
+        ) : (
+          <p className="text-xl font-bold text-[#F5F5F5]">
+            {currentMembership.type}
+          </p>
         )}
       </div>
-      <Summary membership={currentMembership}>
-        <p className="text-sm text-gray-300">
-          {userDetails.name}, would you like to proceed with making the donation?
-        </p>
-        <button
-          className="btn w-full py-3"
-          onClick={handlePayment}
-          disabled={isProcessing}
-        >
-          {isProcessing
-            ? "Starting payment..."
-            : `Pay ₹${formatINR(currentMembership.amount)}`}
-        </button>
-        <BackButton onClick={() => setCurrentStep(2)} />
-      </Summary>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <dl className="flex flex-1 flex-col">
+          {details.map(([label, value]) => (
+            <div
+              key={label}
+              className="flex items-baseline gap-4 py-3"
+            >
+              <dt className="w-[72px] flex-shrink-0 text-[13px] font-bold text-[#8A8A8A]">{label}</dt>
+              <dd className="min-w-0 flex-1 break-words text-[15px] leading-5 text-[#F5F5F5]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-col gap-5 lg:w-[300px] lg:flex-shrink-0">
+          <div className="flex flex-col gap-4 rounded-xl bg-bg-black p-5 lg:p-6">
+            <div className="flex flex-col items-center text-center">
+              <span className="flex items-baseline justify-center gap-2 text-[32px] font-bold leading-9 tabular-nums tracking-[-0.01em] text-[#F5F5F5]">
+                <span className="self-center text-[13px] font-semibold tracking-[0.04em] text-[#A3A3A3]">INR</span>
+                <span>₹ {formatINR(currentMembership.amount)}</span>
+                {isMembership && (
+                  <span className="text-[13px] font-normal tracking-normal text-[#A3A3A3]">
+                    per {currentMembership.frequency === "monthly" ? "month" : "year"}
+                  </span>
+                )}
+              </span>
+            </div>
+            <button
+              className={primaryButton}
+              type="button"
+              onClick={handlePayment}
+              disabled={isProcessing}
+            >
+              {isProcessing ? "Starting payment..." : "Pay now"}
+            </button>
+          </div>
+          <button className="flex items-center justify-center gap-2 self-center py-2 text-sm font-bold text-[#8A8A8A] hover:text-[#F5F5F5]" type="button" onClick={() => setCurrentStep(2)}>
+            <ArrowLeftIcon />
+            Back to details
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
-
-function FieldError({ message }) {
-  return (
-    <Description className="mt-1 text-sm text-red-300" role="alert">
-      {message}
-    </Description>
-  );
-}
 
 export default DonateWidget;
