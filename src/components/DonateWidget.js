@@ -22,6 +22,7 @@ const TABS = [
     label: "One time",
     type: "One Time Donation",
     cta: "Continue with",
+    frequencySuffix: "",
     tiers: donationData.onetime,
     initial: donationData.onetime[1],
   },
