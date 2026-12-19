@@ -20,6 +20,8 @@ interface FormData {
     reference?: string;
     metadata?: Record<string, string>;
     source?: string;
+    dedication_type?: string;
+    dedication_label?: string;
 }
 
 interface RazorpaySubscriptionResponse {

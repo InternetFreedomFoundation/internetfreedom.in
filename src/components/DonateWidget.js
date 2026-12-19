@@ -1,6 +1,7 @@
 import React, { Fragment, useState } from "react";
 import donationData from "../../content/donation.json";
 import {
+  Checkbox,
   Description,
   Dialog,
   DialogPanel,
@@ -46,6 +47,13 @@ const TABS = [
   },
 ];
 
+const DEDICATION_TYPES = [
+  "in honour of",
+  "in memory of",
+  "in celebration of",
+  "in opposition to",
+];
+
 const STEPS = ["Choose amount", "Your details", "Review & pay"];
 
 const toMembership = (tier, type) => ({ ...tier, type });
@@ -85,6 +93,10 @@ const DonateWidget = () => {
           pincode: parseInt(userDetails.pincode),
         },
         source: window.location.search || window.location.pathname,
+        ...(userDetails.dedicate && {
+          dedication_type: userDetails.dedicationType,
+          dedication_label: userDetails.dedicationName.trim(),
+        }),
       }),
     });
 
@@ -174,6 +186,9 @@ const DonateWidget = () => {
     phone: "",
     address: "",
     pincode: "",
+    dedicate: false,
+    dedicationType: DEDICATION_TYPES[0],
+    dedicationName: "",
   });
 
   const closeModal = () => setIsOpen(false);
@@ -715,12 +730,14 @@ const PersonalInfo = ({ setCurrentStep, currentMembership, userDetails, setUserD
     e.preventDefault();
     const nextErrors = {};
     const { name, pan, email, phone, address, pincode } = userDetails;
+    const { dedicate, dedicationName } = userDetails;
     if (!name.trim()) nextErrors.name = "Please enter your full name.";
     if (!/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(pan)) nextErrors.pan = "Please enter a valid 10-character PAN.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) nextErrors.email = "Please enter a valid email address.";
     if (!/^[0-9]{10}$/.test(phone)) nextErrors.phone = "Please enter a 10-digit phone number.";
     if (!address.trim()) nextErrors.address = "Please enter your address.";
     if (!/^[0-9]{6}$/.test(pincode)) nextErrors.pincode = "Please enter a 6-digit pincode.";
+    if (dedicate && !dedicationName.trim()) nextErrors.dedicationName = "Please enter a name or description for this dedication.";
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0];
     if (firstError) {
@@ -762,6 +779,62 @@ const PersonalInfo = ({ setCurrentStep, currentMembership, userDetails, setUserD
               </div>
             </div>
           ))}
+          <div role="group" aria-label="Dedication" className="flex flex-col gap-3">
+            <Checkbox
+              checked={userDetails.dedicate}
+              onChange={(checked) => {
+                setUserDetails((details) => ({ ...details, dedicate: checked }));
+                setErrors((currentErrors) => ({ ...currentErrors, dedicationName: "" }));
+              }}
+              className="group mt-1 flex items-center gap-2.5 text-[13px] font-medium text-[#C0C0C0] focus-visible:outline-none"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-[4px] border border-[#4A4A4A] bg-transparent group-data-checked:border-iff-orange group-data-checked:bg-iff-orange group-focus-visible:ring-2 group-focus-visible:ring-iff-orange group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-bg-dark-grey"
+              >
+                <CheckIcon className="h-3 w-3 text-bg-black opacity-0 group-data-checked:opacity-100" />
+              </span>
+              Dedicate this donation
+            </Checkbox>
+            {userDetails.dedicate && (
+              <div className="grid items-start gap-x-6 gap-y-3 border-l-2 border-[#3A3A3A] pl-4 sm:grid-cols-2">
+                <Field className="flex min-w-0 flex-col">
+                  <Label htmlFor="dedicationType" className="mb-2 text-[13px] font-medium text-[#8E8E8E]">
+                    This donation is
+                  </Label>
+                  <select
+                    id="dedicationType"
+                    name="dedicationType"
+                    value={userDetails.dedicationType}
+                    onChange={handleChange}
+                    className={`${fieldInput} mt-0 [color-scheme:dark]`}
+                  >
+                    {DEDICATION_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field className="flex min-w-0 flex-col">
+                  <Label htmlFor="dedicationName" className="mb-2 text-[13px] font-medium text-[#8E8E8E]">
+                    Name or description <span className="text-[#7A7A7A]">(required)</span>
+                  </Label>
+                  <Input
+                    id="dedicationName"
+                    name="dedicationName"
+                    value={userDetails.dedicationName}
+                    onChange={handleChange}
+                    maxLength={200}
+                    required={userDetails.dedicate}
+                    invalid={!!errors.dedicationName}
+                    className={`${fieldInput} mt-0`}
+                  />
+                  {errors.dedicationName && <FieldError message={errors.dedicationName} />}
+                </Field>
+              </div>
+            )}
+          </div>
         </div>
       </Fieldset>
       <div className="flex flex-col gap-3 px-4 sm:flex-row-reverse sm:items-center sm:justify-between">
@@ -785,6 +858,9 @@ const Confirmation = ({ setCurrentStep, currentMembership, userDetails, handlePa
     ["Phone", userDetails.phone],
     ["Address", userDetails.address],
     ["Pincode", userDetails.pincode],
+    ...(userDetails.dedicate
+      ? [["Dedication", `${userDetails.dedicationType.charAt(0).toUpperCase() + userDetails.dedicationType.slice(1)} — ${userDetails.dedicationName.trim()}`]]
+      : []),
   ];
 
   const isMembership = currentMembership.frequency !== "onetime";
